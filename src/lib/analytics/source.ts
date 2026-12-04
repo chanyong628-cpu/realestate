@@ -32,16 +32,30 @@ function displayHost(host: string) {
   return host.replace(/^www\./, "").slice(0, 100);
 }
 
+const maxSourceNameLength = 100;
+
+// utm_campaign이 있으면 'utm_source · utm_campaign'으로 묶어 채널과 캠페인을 함께 보여줍니다.
+function campaignSourceName(source: string | null, campaign: string | null) {
+  if (!source) return campaign ?? "";
+  if (!campaign || campaign === source) return source;
+  return `${source} · ${campaign}`.slice(0, maxSourceNameLength);
+}
+
 export function classifyVisitSource(
   referrer: string | null | undefined,
   currentSearch: string | null | undefined,
   siteHost: string,
 ): VisitAttribution {
   const currentParams = new URLSearchParams(currentSearch ?? "");
-  const campaign = cleanText(
+  const utmSource = cleanText(
     currentParams.get("utm_source") ?? currentParams.get("source"),
-    100,
+    maxSourceNameLength,
   );
+  const utmCampaign = cleanText(
+    currentParams.get("utm_campaign"),
+    maxSourceNameLength,
+  );
+  const campaign = campaignSourceName(utmSource, utmCampaign);
   if (campaign) {
     return {
       sourceType: "campaign",

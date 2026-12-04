@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatKstDateTime } from "@/lib/format/kst";
 import type { Property } from "@/types/database";
 
 export function EtcArticleList({ properties }: { properties: Property[] }) {
@@ -37,11 +38,11 @@ export function EtcArticleList({ properties }: { properties: Property[] }) {
                 {article.title}
               </span>
               <time className="text-center text-brand-muted">
-                {new Intl.DateTimeFormat("ko-KR", {
+                {formatKstDateTime(article.created_at, {
                   year: "numeric",
                   month: "2-digit",
                   day: "2-digit",
-                }).format(new Date(article.created_at))}
+                })}
               </time>
             </Link>
           ))}

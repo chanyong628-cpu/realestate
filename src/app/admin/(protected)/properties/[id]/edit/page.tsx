@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PropertyForm } from "@/features/admin/properties/property-form";
+import { PropertyPromoLinks } from "@/features/admin/properties/property-promo-links";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Property } from "@/types/database";
 
@@ -33,6 +34,10 @@ export default async function EditPropertyPage({
         {property.property_number}
       </p>
       <h1 className="mt-1 text-3xl font-black">매물 수정</h1>
+      <PropertyPromoLinks
+        propertyNumber={property.property_number}
+        isPublished={property.is_published}
+      />
       <PropertyForm property={property} />
     </section>
   );

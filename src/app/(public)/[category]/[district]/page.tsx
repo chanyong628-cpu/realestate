@@ -5,6 +5,7 @@ import { cache } from "react";
 import { Building2, Check, MapPin, Ruler, WalletCards } from "lucide-react";
 import { PropertyBrowser } from "@/components/properties/property-browser";
 import { RegionDirectory } from "@/components/properties/region-directory";
+import { formatKstDateTime } from "@/lib/format/kst";
 import { formatPyeong, formatWon } from "@/lib/properties/format";
 import { getPublishedProperties } from "@/lib/properties/queries";
 import {
@@ -249,7 +250,7 @@ export default async function DistrictPropertyPage({
               </div>
               <p className="mt-4 border-t border-brand-line pt-4 text-xs leading-5 text-brand-muted">
                 {updatedAt
-                  ? `최근 매물 업데이트 ${new Intl.DateTimeFormat("ko-KR", { dateStyle: "long" }).format(new Date(updatedAt))}`
+                  ? `최근 매물 업데이트 ${formatKstDateTime(updatedAt, { dateStyle: "long" })}`
                   : "신규 매물이 등록되면 자동으로 업데이트됩니다."}
               </p>
             </div>

@@ -45,6 +45,37 @@ describe("C.Y 자체 방문 통계 유입 분류", () => {
     assert.equal(result.searchQuery, "문정동");
   });
 
+  test("utm_campaign이 있으면 채널과 캠페인을 함께 표시한다", () => {
+    const result = classifyVisitSource(
+      "",
+      "?utm_source=instagram&utm_campaign=12%EC%9B%94%EC%8B%A0%EA%B7%9C&utm_term=%EB%B0%A9%EC%9D%B4%EB%8F%99",
+      "cy-office.com",
+    );
+    assert.equal(result.sourceType, "campaign");
+    assert.equal(result.sourceName, "instagram · 12월신규");
+    assert.equal(result.searchQuery, "방이동");
+  });
+
+  test("utm_campaign만 있어도 캠페인 유입으로 분류한다", () => {
+    const result = classifyVisitSource(
+      "https://search.naver.com/search.naver?query=%EC%86%A1%ED%8C%8C%EA%B5%AC",
+      "?utm_campaign=%EB%8B%B9%EA%B7%BC",
+      "cy-office.com",
+    );
+    assert.equal(result.sourceType, "campaign");
+    assert.equal(result.sourceName, "당근");
+  });
+
+  test("캠페인 이름이 100자를 넘지 않도록 자른다", () => {
+    const result = classifyVisitSource(
+      "",
+      `?utm_source=${"a".repeat(80)}&utm_campaign=${"b".repeat(80)}`,
+      "cy-office.com",
+    );
+    assert.equal(result.sourceType, "campaign");
+    assert.equal(result.sourceName.length, 100);
+  });
+
   test("검색 로봇 User-Agent를 제외한다", () => {
     assert.equal(isLikelyBot("Mozilla/5.0 (compatible; Googlebot/2.1)"), true);
     assert.equal(isLikelyBot("Mozilla/5.0 Chrome/140.0"), false);
