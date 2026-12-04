@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { formatKstDateTime } from "@/lib/format/kst";
 import type { Property } from "@/types/database";
 import { MarkdownContent } from "./markdown-content";
 
@@ -20,11 +21,11 @@ export function EtcArticleDetail({ article }: { article: Property }) {
           {article.title}
         </h1>
         <time className="mt-4 block text-sm text-brand-muted">
-          {new Intl.DateTimeFormat("ko-KR", {
+          {formatKstDateTime(article.created_at, {
             year: "numeric",
             month: "long",
             day: "numeric",
-          }).format(new Date(article.created_at))}
+          })}
         </time>
       </header>
 

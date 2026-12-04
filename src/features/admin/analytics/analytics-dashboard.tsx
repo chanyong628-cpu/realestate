@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
+import { formatKstDateTime } from "@/lib/format/kst";
 import type { AdminAnalyticsData, AnalyticsClickItem, AnalyticsCountItem, AnalyticsRangeDays, RepeatVisitorItem } from "@/lib/analytics/dashboard";
 
 const ranges: Array<{ days: AnalyticsRangeDays; label: string }> = [
@@ -22,7 +23,7 @@ function RepeatList({ items, emptyText }: { items: RepeatVisitorItem[]; emptyTex
   return <ol className="mt-4 space-y-3">{items.map((item, index) => (
     <li key={item.label} className="grid grid-cols-[1.5rem_1fr_auto] gap-2 text-sm">
       <b className="text-stone-400">{index + 1}</b>
-      <div><b>{item.label}</b><p className="mt-0.5 text-xs text-stone-400">{item.visitDays}일 방문 · 최근 {new Date(item.lastSeen).toLocaleString("ko-KR")}</p></div>
+      <div><b>{item.label}</b><p className="mt-0.5 text-xs text-stone-400">{item.visitDays}일 방문 · 최근 {formatKstDateTime(item.lastSeen)}</p></div>
       <b>{item.count}회</b>
     </li>
   ))}</ol>;
@@ -44,8 +45,8 @@ export function AnalyticsDashboard({ data }: { data: AdminAnalyticsData }) {
 
     <div className="mt-5 grid gap-4 lg:grid-cols-3">
       <div className="rounded-2xl border border-stone-200 p-5"><h3 className="font-black">클릭률 높은 매물 TOP 5</h3><RankingList items={data.topProperties} emptyText="아직 매물 클릭 기록이 없습니다." showRate /></div>
-      <div className="rounded-2xl border border-stone-200 p-5"><h3 className="font-black">들어온 경로</h3><RankingList items={data.sources} emptyText="아직 유입 기록이 없습니다." /></div>
-      <div className="rounded-2xl border border-stone-200 p-5"><h3 className="font-black">검색키워드</h3><RankingList items={data.searches} emptyText="전달된 검색어가 없습니다." /></div>
+      <div className="rounded-2xl border border-stone-200 p-5"><h3 className="font-black">들어온 경로</h3><RankingList items={data.sources} emptyText="아직 유입 기록이 없습니다." /><p className="mt-3 text-xs leading-5 text-stone-400">인스타그램·블로그·당근 등 홍보 링크에 붙인 utm_source 값이 그대로 표시되며, utm_campaign을 함께 붙이면 ‘채널 · 캠페인’으로 묶여 집계됩니다.</p></div>
+      <div className="rounded-2xl border border-stone-200 p-5"><h3 className="font-black">검색키워드</h3><RankingList items={data.searches} emptyText="전달된 검색어가 없습니다." /><p className="mt-3 text-xs leading-5 text-stone-400">검색 서비스가 전달한 검색어와 utm_term 키워드를 집계합니다.</p></div>
     </div>
 
     <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-5">
