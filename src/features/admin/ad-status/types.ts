@@ -42,7 +42,20 @@ export interface AdStatusRow {
   cy_status: AdStatus;
   karrot_status: AdStatus;
   blog_status: AdStatus;
+  naver_source?: "manual" | "auto";
+  cy_source?: "manual" | "auto";
+  karrot_source?: "manual" | "auto";
+  blog_source?: "manual" | "auto";
   note: string | null;
+}
+
+export function platformSource(
+  row: AdStatusRow,
+  key: AdPlatformKey,
+): "manual" | "auto" {
+  return row[key.replace("_status", "_source") as keyof AdStatusRow] === "auto"
+    ? "auto"
+    : "manual";
 }
 
 export function nextAdStatus(current: AdStatus): AdStatus {

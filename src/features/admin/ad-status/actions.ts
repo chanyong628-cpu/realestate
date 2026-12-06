@@ -50,6 +50,8 @@ export async function setAdPlatformStatusAction(formData: FormData) {
     .from("ad_status")
     .update({
       [parsed.data.platform]: parsed.data.status,
+      // 직접 누른 칸은 수동으로 기록한다(프로그램이 덮어쓰지 않게).
+      [parsed.data.platform.replace("_status", "_source")]: "manual",
       updated_at: new Date().toISOString(),
     })
     .eq("id", parsed.data.id);

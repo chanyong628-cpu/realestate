@@ -8,8 +8,10 @@ import {
   AD_STATUS_LABEL,
   AD_STATUS_STYLE,
   nextAdStatus,
+  platformSource,
   type AdStatusRow,
 } from "@/features/admin/ad-status/types";
+import { CloseAdStatusButton } from "@/features/admin/ad-status/close-button";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const metadata = { title: "광고현황판" };
@@ -88,9 +90,7 @@ export default async function AdStatusPage() {
                   </div>
                   <form action={closeAdStatusAction}>
                     <input type="hidden" name="id" value={row.id} />
-                    <button className="shrink-0 rounded-lg border border-stone-300 px-3 py-1.5 text-sm font-bold hover:bg-stone-50">
-                      마감
-                    </button>
+                    <CloseAdStatusButton title={row.title} />
                   </form>
                 </div>
                 <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -106,6 +106,8 @@ export default async function AdStatusPage() {
                         >
                           <span className="block text-xs font-medium opacity-70">
                             {platform.label}
+                            {status !== "pending" &&
+                              ` · ${platformSource(row, platform.key) === "auto" ? "자동" : "수동"}`}
                           </span>
                           {AD_STATUS_LABEL[status]}
                         </button>
