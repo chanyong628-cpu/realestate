@@ -29,6 +29,7 @@ import {
   formatMaintenanceFee,
   formatPyeong,
 } from "@/lib/properties/format";
+import { sanitizeDescriptionHtml } from "@/lib/properties/description-html";
 import { getDocumentKind } from "@/lib/properties/document";
 import { formatCurrentFloor } from "@/lib/properties/floor";
 import {
@@ -213,6 +214,12 @@ export default async function PropertyDetailPage({
   const documentUrl = getDocumentKind(property.document_url)
     ? property.document_url
     : null;
+  // 수동등록: 쓴 내용을 그대로 보여주고 자동 양식(인테리어·E/V 등)은 쓰지 않는다.
+  const manualHtml =
+    property.registration_mode === "manual" && property.description_html
+      ? sanitizeDescriptionHtml(property.description_html)
+      : "";
+  const isManual = Boolean(manualHtml);
   const publicDescriptionItems = descriptionItems(
     formatPublicDescription(property.description),
   );
@@ -415,6 +422,64 @@ export default async function PropertyDetailPage({
             />
           )}
 
+          {isManual ? (
+            <>
+          <section className="mt-12 rounded-2xl border border-brand-line bg-brand-surface p-6">
+            <div
+              className="manual-description break-keep text-base leading-8 text-brand-ink"
+              dangerouslySetInnerHTML={{ __html: manualHtml }}
+            />
+          </section>
+
+          <div className="mt-6 grid items-stretch gap-6 md:grid-cols-2">
+            <section className="h-full rounded-2xl border border-brand-line bg-brand-surface p-6">
+              <h2 className="text-2xl font-black">위치</h2>
+              <p className="mt-4 text-lg font-bold text-brand-ink">
+                {exactLocationHeading ?? publicLocation}
+              </p>
+              <p className="mt-2 mb-4 break-keep text-sm leading-6 text-brand-muted">
+                {property.address_hidden
+                  ? "정확한 주소는 문의해 주세요. 지도에는 인근 위치만 표시됩니다."
+                  : "지도에서 매물의 정확한 위치를 확인하실 수 있습니다."}
+              </p>
+              <KakaoMap
+                latitude={property.latitude}
+                longitude={property.longitude}
+                address={publicAddress}
+                displayAddress={exactLocationHeading ?? publicLocation}
+                isAddressHidden={property.address_hidden ?? false}
+                fiveFour
+              />
+            </section>
+            <section className="h-full rounded-2xl border border-brand-line bg-brand-surface p-6">
+              <h2 className="text-2xl font-black">건축물 정보</h2>
+              <div className="mt-5 overflow-hidden rounded-xl border border-brand-line">
+                {buildingRows.map(([label, value]) => (
+                  <div
+                    key={label}
+                    className="grid grid-cols-[152px_minmax(0,1fr)] border-b border-brand-line last:border-b-0 sm:grid-cols-[164px_minmax(0,1fr)]"
+                  >
+                    <div className="whitespace-nowrap bg-brand-soft/60 px-3 py-2.5 text-xs font-bold text-brand-slate sm:px-4 sm:text-sm">
+                      {label}
+                    </div>
+                    <div
+                      className={`whitespace-nowrap px-3 py-2.5 text-xs font-semibold sm:px-4 sm:text-sm ${
+                        label === "위반건축물 여부" &&
+                        property.is_violating_building
+                          ? "text-red-600"
+                          : "text-brand-ink"
+                      }`}
+                    >
+                      {value}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          </div>
+            </>
+          ) : (
+            <>
           <div
             className={`mt-12 grid items-stretch gap-6 border-t border-brand-line pt-10 ${
               documentUrl ? "" : "md:grid-cols-2"
@@ -486,6 +551,8 @@ export default async function PropertyDetailPage({
               />
             </div>
           </section>
+            </>
+          )}
           </article>
         </div>
 

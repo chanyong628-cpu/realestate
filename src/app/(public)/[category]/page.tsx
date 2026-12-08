@@ -123,10 +123,10 @@ export default async function CategoryPage({
   return (
     <main className="min-h-[70vh]">
       {structuredData}
-      <RegionDirectory category={typedCategory} />
       <PropertyBrowser
         properties={properties}
         title={`${categoryLabels[typedCategory]} 매물`}
+        mapOnlyContent={<RegionDirectory category={typedCategory} embedded />}
       />
     </main>
   );

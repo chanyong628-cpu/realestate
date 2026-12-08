@@ -17,10 +17,12 @@ export function RegionDirectory({
   category,
   currentRegion,
   compact = false,
+  embedded = false,
 }: {
   category: RegionalCategory;
   currentRegion?: SongpaRegion;
   compact?: boolean;
+  embedded?: boolean;
 }) {
   const label = categoryLabels[category];
 
@@ -28,9 +30,11 @@ export function RegionDirectory({
     <section
       aria-labelledby="region-directory-title"
       className={
-        compact
-          ? "border-t border-brand-line py-10"
-          : "mx-auto max-w-[1440px] px-5 pt-10 sm:px-6 lg:px-8 lg:pt-14"
+        embedded
+          ? "mb-6"
+          : compact
+            ? "border-t border-brand-line py-10"
+            : "mx-auto max-w-[1440px] px-5 pt-10 sm:px-6 lg:px-8 lg:pt-14"
       }
     >
       <div className="rounded-2xl border border-brand-line bg-brand-surface p-5 shadow-card sm:p-7">

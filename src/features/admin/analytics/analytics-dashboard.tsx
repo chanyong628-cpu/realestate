@@ -53,7 +53,6 @@ export function AnalyticsDashboard({ data }: { data: AdminAnalyticsData }) {
       <h3 className="font-black">장기 반복 방문자 TOP 5</h3>
       <p className="mt-1 text-xs leading-5 text-stone-500">서로 다른 날짜에 2일 이상 방문한 접속만 표시합니다. 실제 IP는 저장하지 않고 익명 해시로 같은 접속을 구분하며, 회사·공용망은 여러 사람이 한 방문자로 보일 수 있습니다.</p>
       <div className="mt-4 grid gap-5 lg:grid-cols-2"><div><h4 className="text-sm font-black">최근 2주</h4><RepeatList items={data.repeatVisitors14} emptyText="2주간 반복 방문 기록이 아직 없습니다." /></div><div><h4 className="text-sm font-black">최근 4주</h4><RepeatList items={data.repeatVisitors28} emptyText="4주간 반복 방문 기록이 아직 없습니다." /></div></div>
-      <div className="mt-5 border-t border-amber-200 pt-4"><h4 className="text-sm font-black">최근 4주 실패한 반복 로그인 TOP 5</h4><RepeatList items={data.repeatLoginAttempts} emptyText="반복 로그인 실패가 없습니다." /></div>
     </div>
 
     <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">

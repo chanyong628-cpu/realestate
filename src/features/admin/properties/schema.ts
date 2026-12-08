@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { buildStoredPublicAddress } from "@/lib/properties/address";
+import {
+  descriptionHtmlToText,
+  sanitizeDescriptionHtml,
+} from "@/lib/properties/description-html";
 import { getDocumentKind } from "@/lib/properties/document";
 
 const listingTagSchema = z.enum([
@@ -87,6 +91,8 @@ export const propertyFormSchema = z.object({
   document_url: optionalDocumentUrl,
   document_name: optionalDocumentName,
   description: z.string().trim().max(20000),
+  registration_mode: z.enum(["auto", "manual"]).default("auto"),
+  description_html: z.string().max(300000).nullable().default(null),
   private_memo: z.string().trim().max(5000),
 });
 
@@ -108,6 +114,17 @@ export function propertyFormDataToValues(formData: FormData) {
     .split(/\r?\n/)
     .map((url) => url.trim())
     .filter(Boolean);
+
+  const registrationMode =
+    formData.get("registration_mode") === "manual" ? "manual" : "auto";
+  const descriptionHtml =
+    registrationMode === "manual"
+      ? sanitizeDescriptionHtml(String(formData.get("description_html") ?? ""))
+      : "";
+  const description =
+    registrationMode === "manual"
+      ? descriptionHtmlToText(descriptionHtml).slice(0, 20000)
+      : formData.get("description");
 
   return {
     title: formData.get("title"),
@@ -145,7 +162,9 @@ export function propertyFormDataToValues(formData: FormData) {
     image_urls: imageUrls,
     document_url: formData.get("document_url"),
     document_name: formData.get("document_name"),
-    description: formData.get("description"),
+    description,
+    registration_mode: registrationMode,
+    description_html: descriptionHtml || null,
     private_memo: formData.get("private_memo"),
   };
 }

@@ -76,29 +76,6 @@ export default async function AdminDashboardPage({
         ))}
       </div>
 
-      <div className="mt-8 grid gap-4 lg:grid-cols-2">
-        <Link
-          href="/admin/properties/new"
-          className="rounded-2xl bg-forest-700 p-7 text-white"
-        >
-          <p className="text-sm font-bold text-white/60">빠른 작업</p>
-          <h2 className="mt-2 text-2xl font-black">새 광고 등록</h2>
-          <p className="mt-2 text-sm text-white/70">
-            사무실·상가 매물광고를 등록합니다.
-          </p>
-        </Link>
-        <Link
-          href="/admin/customer-blocks/new"
-          className="rounded-2xl border border-stone-200 bg-white p-7"
-        >
-          <p className="text-sm font-bold text-forest-600">빠른 작업</p>
-          <h2 className="mt-2 text-2xl font-black">추천 매물 공유</h2>
-          <p className="mt-2 text-sm text-stone-500">
-            고객별 매물 모음을 만들고 링크로 전달합니다.
-          </p>
-        </Link>
-      </div>
-
       <AnalyticsDashboard data={analytics} />
     </section>
   );
