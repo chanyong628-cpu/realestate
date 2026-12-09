@@ -1,3 +1,9 @@
+import { checkViewAccess } from "@/lib/analytics/access";
+import {
+  AccessBlockedNotice,
+  AccessPendingNotice,
+  AccessRequestForm,
+} from "@/components/access/access-request-form";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -173,6 +179,12 @@ export default async function PropertyDetailPage({
   params,
 }: DetailPageProps) {
   const { propertyNumber } = await params;
+  const accessStatus = await checkViewAccess(propertyNumber);
+  if (accessStatus === "blocked") return <AccessBlockedNotice />;
+  if (accessStatus === "pending") return <AccessPendingNotice />;
+  if (accessStatus === "limited") {
+    return <AccessRequestForm propertyNumber={propertyNumber} />;
+  }
   const isAdmin = Boolean(await getAdminSession());
   const property = isAdmin
     ? await getAdminProperty(propertyNumber)

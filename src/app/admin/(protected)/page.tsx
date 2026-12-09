@@ -3,6 +3,7 @@ import { Building2, Eye, EyeOff, MessageSquareText, Star, Users } from "lucide-r
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AnalyticsDashboard } from "@/features/admin/analytics/analytics-dashboard";
 import {
+  getAccessRequests,
   getAdminAnalytics,
   type AnalyticsRangeDays,
 } from "@/lib/analytics/dashboard";
@@ -46,6 +47,7 @@ export default async function AdminDashboardPage({
     client.from("inquiries").select("*", { count: "exact", head: true }),
     getAdminAnalytics(range),
   ]);
+  const accessRequests = await getAccessRequests();
 
   const stats = [
     [Building2, "전체 매물", totalCount ?? 0, "/admin/properties"],
@@ -76,7 +78,7 @@ export default async function AdminDashboardPage({
         ))}
       </div>
 
-      <AnalyticsDashboard data={analytics} />
+      <AnalyticsDashboard data={analytics} accessRequests={accessRequests} />
     </section>
   );
 }
