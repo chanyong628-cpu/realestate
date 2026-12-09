@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ExternalLink } from "lucide-react";
+import { VisitorDetailButton } from "./visitor-detail-button";
+import { AccessRequestsSection } from "./access-requests-section";
 import { formatKstDateTime } from "@/lib/format/kst";
-import type { AdminAnalyticsData, AnalyticsClickItem, AnalyticsCountItem, AnalyticsRangeDays, RepeatVisitorItem } from "@/lib/analytics/dashboard";
+import type { AccessRequestItem, AdminAnalyticsData, AnalyticsClickItem, AnalyticsCountItem, AnalyticsRangeDays, RepeatVisitorItem } from "@/lib/analytics/dashboard";
 
 const ranges: Array<{ days: AnalyticsRangeDays; label: string }> = [
   { days: 7, label: "7일" }, { days: 30, label: "30일" }, { days: 90, label: "90일" },
@@ -21,15 +23,15 @@ function RankingList({ items, emptyText, showRate = false }: { items: Array<Anal
 function RepeatList({ items, emptyText }: { items: RepeatVisitorItem[]; emptyText: string }) {
   if (!items.length) return <p className="mt-4 text-sm text-stone-400">{emptyText}</p>;
   return <ol className="mt-4 space-y-3">{items.map((item, index) => (
-    <li key={item.label} className="grid grid-cols-[1.5rem_1fr_auto] gap-2 text-sm">
+    <li key={item.visitorKey} className="grid grid-cols-[1.5rem_1fr_auto] gap-2 text-sm">
       <b className="text-stone-400">{index + 1}</b>
-      <div><b>{item.label}</b><p className="mt-0.5 text-xs text-stone-400">{item.visitDays}일 방문 · 최근 {formatKstDateTime(item.lastSeen)}</p></div>
+      <div><VisitorDetailButton visitorKey={item.visitorKey}>{item.label}</VisitorDetailButton><p className="mt-0.5 text-xs text-stone-400">{item.visitDays}일 방문 · 최근 {formatKstDateTime(item.lastSeen)}</p></div>
       <b>{item.count}회</b>
     </li>
   ))}</ol>;
 }
 
-export function AnalyticsDashboard({ data }: { data: AdminAnalyticsData }) {
+export function AnalyticsDashboard({ data, accessRequests = [] }: { data: AdminAnalyticsData; accessRequests?: AccessRequestItem[] }) {
   if (!data.available) return <section className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white p-7"><h2 className="text-xl font-black">방문 통계 준비 중</h2><p className="mt-2 text-sm leading-6 text-stone-500">통계 데이터베이스 연결을 확인하고 있습니다.</p></section>;
 
   return <section className="mt-8 rounded-2xl bg-white p-5 shadow-sm sm:p-7">
@@ -54,6 +56,8 @@ export function AnalyticsDashboard({ data }: { data: AdminAnalyticsData }) {
       <p className="mt-1 text-xs leading-5 text-stone-500">서로 다른 날짜에 2일 이상 방문한 접속만 표시합니다. 실제 IP는 저장하지 않고 익명 해시로 같은 접속을 구분하며, 회사·공용망은 여러 사람이 한 방문자로 보일 수 있습니다.</p>
       <div className="mt-4 grid gap-5 lg:grid-cols-2"><div><h4 className="text-sm font-black">최근 2주</h4><RepeatList items={data.repeatVisitors14} emptyText="2주간 반복 방문 기록이 아직 없습니다." /></div><div><h4 className="text-sm font-black">최근 4주</h4><RepeatList items={data.repeatVisitors28} emptyText="4주간 반복 방문 기록이 아직 없습니다." /></div></div>
     </div>
+
+    <AccessRequestsSection items={accessRequests} />
 
     <div className="mt-5 rounded-2xl border border-blue-100 bg-blue-50/70 p-5">
       <h3 className="font-black">외부 검색 유입 자세히 보기</h3>

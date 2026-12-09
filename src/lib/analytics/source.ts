@@ -16,6 +16,24 @@ const searchEngines = [
   { matches: (host: string) => host === "www.google.com" || host.startsWith("www.google."), name: "Google 검색", params: ["q"] },
 ] as const;
 
+// AI 서비스 유입: 호스트(또는 utm_source 값)를 한 이름으로 묶습니다. 질문 내용은 수집할 수 없습니다.
+const aiSources: ReadonlyArray<{ name: string; hosts: readonly string[] }> = [
+  { name: "ChatGPT", hosts: ["chatgpt.com", "chat.openai.com", "chatgpt"] },
+  { name: "Perplexity", hosts: ["perplexity.ai", "perplexity"] },
+  { name: "Claude", hosts: ["claude.ai"] },
+  { name: "Gemini", hosts: ["gemini.google.com"] },
+];
+
+function matchAiSource(value: string | null | undefined) {
+  const host = value?.trim().toLowerCase().replace(/^www\./, "");
+  if (!host) return null;
+  return (
+    aiSources.find((item) =>
+      item.hosts.some((candidate) => host === candidate || host.endsWith(`.${candidate}`)),
+    )?.name ?? null
+  );
+}
+
 function cleanText(value: string | null, maxLength: number) {
   const cleaned = value
     ?.split("")
@@ -55,6 +73,16 @@ export function classifyVisitSource(
     currentParams.get("utm_campaign"),
     maxSourceNameLength,
   );
+  const aiFromUtm = matchAiSource(utmSource);
+  if (aiFromUtm) {
+    let referrerHost: string | null = null;
+    try {
+      referrerHost = referrer ? new URL(referrer).hostname.toLowerCase().slice(0, 253) : null;
+    } catch {
+      referrerHost = null;
+    }
+    return { sourceType: "site", sourceName: aiFromUtm, referrerHost, searchQuery: null };
+  }
   const campaign = campaignSourceName(utmSource, utmCampaign);
   if (campaign) {
     return {
@@ -82,6 +110,16 @@ export function classifyVisitSource(
         sourceType: "direct",
         sourceName: "사이트 내부 이동",
         referrerHost: host || null,
+        searchQuery: null,
+      };
+    }
+
+    const ai = matchAiSource(host);
+    if (ai) {
+      return {
+        sourceType: "site",
+        sourceName: ai,
+        referrerHost: host.slice(0, 253),
         searchQuery: null,
       };
     }
