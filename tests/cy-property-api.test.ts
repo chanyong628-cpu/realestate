@@ -88,13 +88,20 @@ class MemoryPropertyRepository implements PropertyRepository {
       .slice(offset, offset + limit);
   }
 
-  async findDuplicates(address: string, floor: string | null) {
+  async findDuplicates(
+    address: string,
+    floor: string | null,
+    deposit: number | null,
+    monthlyRent: number | null,
+  ) {
     return this.properties
       .filter(
         (property) =>
           (property.private_address === address ||
             property.public_address === address) &&
-          (property.floor ?? null) === floor,
+          (property.floor ?? null) === floor &&
+          (property.deposit ?? null) === deposit &&
+          (property.monthly_rent ?? null) === monthlyRent,
       )
       .map((property) => ({
         property_number: property.property_number,
@@ -301,6 +308,8 @@ describe("C.Y Property API", () => {
       category: "office",
       private_address: "서울특별시 송파구 문정동 1-1",
       floor: "3층",
+      deposit: 3_000,
+      monthly_rent: 250,
     };
     const blocked = await handlers.create(request("POST", "/api/cy/properties", body));
     assert.equal(blocked.status, 409);
@@ -310,6 +319,10 @@ describe("C.Y Property API", () => {
       request("POST", "/api/cy/properties", { ...body, floor: "4층" }),
     );
     assert.equal(otherFloor.status, 201);
+    const otherRent = await handlers.create(
+      request("POST", "/api/cy/properties", { ...body, monthly_rent: 300 }),
+    );
+    assert.equal(otherRent.status, 201);
 
     const allowed = await handlers.create(
       request("POST", "/api/cy/properties", body, SECRET, { "x-allow-duplicate": "true" }),
@@ -325,7 +338,8 @@ describe("C.Y Property API", () => {
         "/api/cy/property-duplicates?address=" +
           encodeURIComponent("서울특별시 송파구 문정동 1-1") +
           "&floor=" +
-          encodeURIComponent("3층"),
+          encodeURIComponent("3층") +
+          "&deposit=3000&monthly_rent=250",
       ),
     );
     assert.equal(found.status, 200);

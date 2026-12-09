@@ -107,8 +107,8 @@ export const supabasePropertyRepository: PropertyRepository = {
     return (data ?? []).map(toApiProperty);
   },
 
-  // 같은 주소(비공개 주소 또는 공개 주소)와 같은 층이면 중복 후보로 본다.
-  async findDuplicates(address, floor) {
+  // 주소(비공개 또는 공개)·층·보증금·월세가 모두 같으면 중복으로 본다.
+  async findDuplicates(address, floor, deposit, monthlyRent) {
     const client = createAdminClient();
     const columns =
       "property_number,title,floor,deposit,monthly_rent,is_published,created_at";
@@ -116,6 +116,12 @@ export const supabasePropertyRepository: PropertyRepository = {
     for (const column of ["private_address", "public_address"] as const) {
       let query = client.from("properties").select(columns).eq(column, address);
       query = floor === null ? query.is("floor", null) : query.eq("floor", floor);
+      query =
+        deposit === null ? query.is("deposit", null) : query.eq("deposit", deposit);
+      query =
+        monthlyRent === null
+          ? query.is("monthly_rent", null)
+          : query.eq("monthly_rent", monthlyRent);
       const { data, error } = await query
         .order("created_at", { ascending: false })
         .limit(10);

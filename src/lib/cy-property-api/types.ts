@@ -15,6 +15,8 @@ export interface PropertyRepository {
   findDuplicates(
     address: string,
     floor: string | null,
+    deposit: number | null,
+    monthlyRent: number | null,
   ): Promise<DuplicateCandidate[]>;
   findByIdentifier(identifier: string): Promise<Property | null>;
   search(query: string, limit: number, offset: number): Promise<Property[]>;

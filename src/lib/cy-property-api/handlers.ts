@@ -200,6 +200,17 @@ export function createPropertyApiHandlers(dependencies: PropertyApiDependencies)
       const url = new URL(request.url);
       const address = (url.searchParams.get("address") ?? "").trim();
       const floorValue = (url.searchParams.get("floor") ?? "").trim();
+      const parseAmount = (name: string) => {
+        const raw = (url.searchParams.get(name) ?? "").trim();
+        if (!raw) return null;
+        const value = Number(raw);
+        return Number.isInteger(value) && value >= 0 ? value : Number.NaN;
+      };
+      const depositValue = parseAmount("deposit");
+      const rentValue = parseAmount("monthly_rent");
+      if (Number.isNaN(depositValue) || Number.isNaN(rentValue)) {
+        return errorResponse(400, "VALIDATION_ERROR", "보증금과 월세를 확인해 주세요.");
+      }
       if (!address || address.length > 300 || floorValue.length > 30) {
         return errorResponse(400, "VALIDATION_ERROR", "주소와 층을 확인해 주세요.");
       }
@@ -207,6 +218,8 @@ export function createPropertyApiHandlers(dependencies: PropertyApiDependencies)
         const duplicates = await dependencies.repository.findDuplicates(
           address,
           floorValue || null,
+          depositValue,
+          rentValue,
         );
         return successResponse({ duplicates, count: duplicates.length });
       } catch (error) {
@@ -255,12 +268,14 @@ export function createPropertyApiHandlers(dependencies: PropertyApiDependencies)
           const duplicates = await dependencies.repository.findDuplicates(
             duplicateAddress,
             parsed.data.floor ?? null,
+            parsed.data.deposit ?? null,
+            parsed.data.monthly_rent ?? null,
           );
           if (duplicates.length > 0) {
             return errorResponse(
               409,
               "DUPLICATE_PROPERTY",
-              "같은 주소·층의 매물이 이미 등록되어 있습니다.",
+              "같은 주소·층·보증금·월세의 매물이 이미 등록되어 있습니다.",
               duplicates,
             );
           }
