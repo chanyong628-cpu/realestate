@@ -227,7 +227,7 @@ export function PropertyBrowser({
   properties: Property[];
   title?: string;
   headingLevel?: "h1" | "h2";
-  // 지도로 볼 때만 보이는 영역(동별 바로가기). 링크는 HTML에 남겨 검색엔진이 읽을 수 있다.
+  // 목록·지도 모두에서 보이는 동별 바로가기 영역.
   mapOnlyContent?: ReactNode;
 }) {
   const isAdmin = useIsAdmin();
@@ -534,9 +534,7 @@ export function PropertyBrowser({
         </div>
       </div>
 
-      {mapOnlyContent && (
-        <div hidden={viewMode !== "map"}>{mapOnlyContent}</div>
-      )}
+      {mapOnlyContent && <div>{mapOnlyContent}</div>}
 
       <div className={viewMode === "map" ? "flex flex-col" : undefined}>
         <form
