@@ -9,8 +9,8 @@ import { siteUrl } from "@/lib/seo";
 import { themeDefinitions } from "@/lib/properties/listing-tags";
 
 // 매물 등록·삭제 때는 관리자/API에서 즉시 갱신하고, 그 외 경로로 삭제된 매물은
-// 하루(24시간) 안에 사이트맵에서 빠지도록 매일 다시 생성한다.
-export const revalidate = 86400;
+// 10분 안에 사이트맵에서 빠지도록 자주 다시 생성한다.
+export const revalidate = 600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl;
@@ -71,7 +71,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily",
       priority: 1,
     },
-    ...["office", "store", "etc"].map((path) => ({
+    // 매물이 없는 /etc 는 빈 페이지이므로 사이트맵에서 제외한다.
+    ...["office", "store", "etc"]
+      .filter((path) => path !== "etc" || categoryUpdatedAt.has("etc"))
+      .map((path) => ({
       url: `${base}/${path}`,
       ...(categoryUpdatedAt.get(path)
         ? { lastModified: categoryUpdatedAt.get(path) }
@@ -85,7 +88,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "daily" as const,
       priority: 0.8,
     },
-    ...themeDefinitions.map((theme) => ({
+    // 매물이 0건인 테마 페이지는 사이트맵에서 제외한다.
+    ...themeDefinitions
+      .filter((theme) => categoryUpdatedAt.has(theme.tag))
+      .map((theme) => ({
       url: `${base}/theme/${theme.slug}`,
       ...(categoryUpdatedAt.get(theme.tag)
         ? { lastModified: categoryUpdatedAt.get(theme.tag) }
