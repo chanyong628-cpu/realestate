@@ -88,6 +88,25 @@ class MemoryPropertyRepository implements PropertyRepository {
       .slice(offset, offset + limit);
   }
 
+  async findDuplicates(address: string, floor: string | null) {
+    return this.properties
+      .filter(
+        (property) =>
+          (property.private_address === address ||
+            property.public_address === address) &&
+          (property.floor ?? null) === floor,
+      )
+      .map((property) => ({
+        property_number: property.property_number,
+        title: property.title,
+        floor: property.floor ?? null,
+        deposit: property.deposit ?? null,
+        monthly_rent: property.monthly_rent ?? null,
+        is_published: property.is_published,
+        created_at: property.created_at,
+      }));
+  }
+
   async existsByPropertyNumber(propertyNumber: string) {
     return this.properties.some(
       (property) => property.property_number === propertyNumber,
@@ -147,10 +166,12 @@ function request(
   path: string,
   body?: Record<string, unknown>,
   secret: string | null = SECRET,
+  extraHeaders: Record<string, string> = {},
 ) {
   return new Request(`https://cy-office.com${path}`, {
     method,
     headers: {
+      ...extraHeaders,
       ...(secret ? { authorization: `Bearer ${secret}` } : {}),
       ...(body ? { "content-type": "application/json" } : {}),
     },
@@ -271,6 +292,48 @@ describe("C.Y Property API", () => {
     );
     assert.equal(response.status, 400);
     assert.equal((await json(response)).error?.code, "VALIDATION_ERROR");
+  });
+
+  test("같은 주소·층 매물이 있으면 409 DUPLICATE_PROPERTY, 허용 헤더가 있으면 등록", async () => {
+    const { handlers } = setup();
+    const body = {
+      title: "같은 주소 새 광고",
+      category: "office",
+      private_address: "서울특별시 송파구 문정동 1-1",
+      floor: "3층",
+    };
+    const blocked = await handlers.create(request("POST", "/api/cy/properties", body));
+    assert.equal(blocked.status, 409);
+    assert.equal((await json(blocked)).error?.code, "DUPLICATE_PROPERTY");
+
+    const otherFloor = await handlers.create(
+      request("POST", "/api/cy/properties", { ...body, floor: "4층" }),
+    );
+    assert.equal(otherFloor.status, 201);
+
+    const allowed = await handlers.create(
+      request("POST", "/api/cy/properties", body, SECRET, { "x-allow-duplicate": "true" }),
+    );
+    assert.equal(allowed.status, 201);
+  });
+
+  test("중복 조회 API는 같은 주소·층 후보를 돌려준다", async () => {
+    const { handlers } = setup();
+    const found = await handlers.duplicates(
+      request(
+        "GET",
+        "/api/cy/property-duplicates?address=" +
+          encodeURIComponent("서울특별시 송파구 문정동 1-1") +
+          "&floor=" +
+          encodeURIComponent("3층"),
+      ),
+    );
+    assert.equal(found.status, 200);
+    assert.equal(((await found.json()) as { count: number }).count, 1);
+    const none = await handlers.duplicates(
+      request("GET", "/api/cy/property-duplicates?address=" + encodeURIComponent("없는 주소")),
+    );
+    assert.equal(((await none.json()) as { count: number }).count, 0);
   });
 
   test("중복 매물번호 등록은 409", async () => {

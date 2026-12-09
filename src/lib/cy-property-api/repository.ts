@@ -9,7 +9,11 @@ import { createAdminClient } from "../supabase/admin";
 import type { Property } from "../../types/database";
 import type { CreatePropertyInput, UpdatePropertyInput } from "./schema";
 import { isUuidIdentifier } from "./schema";
-import { PropertyStoreError, type PropertyRepository } from "./types";
+import {
+  PropertyStoreError,
+  type DuplicateCandidate,
+  type PropertyRepository,
+} from "./types";
 
 const propertyColumns = [
   "id",
@@ -101,6 +105,26 @@ export const supabasePropertyRepository: PropertyRepository = {
 
     if (error) throw storeError(error);
     return (data ?? []).map(toApiProperty);
+  },
+
+  // 같은 주소(비공개 주소 또는 공개 주소)와 같은 층이면 중복 후보로 본다.
+  async findDuplicates(address, floor) {
+    const client = createAdminClient();
+    const columns =
+      "property_number,title,floor,deposit,monthly_rent,is_published,created_at";
+    const found = new Map<string, DuplicateCandidate>();
+    for (const column of ["private_address", "public_address"] as const) {
+      let query = client.from("properties").select(columns).eq(column, address);
+      query = floor === null ? query.is("floor", null) : query.eq("floor", floor);
+      const { data, error } = await query
+        .order("created_at", { ascending: false })
+        .limit(10);
+      if (error) throw storeError(error);
+      for (const row of (data ?? []) as unknown as DuplicateCandidate[]) {
+        found.set(row.property_number, row);
+      }
+    }
+    return [...found.values()];
   },
 
   async existsByPropertyNumber(propertyNumber) {

@@ -193,6 +193,27 @@ export function createPropertyApiHandlers(dependencies: PropertyApiDependencies)
       }
     },
 
+    // 등록 전에 같은 주소·층 매물이 이미 있는지 조회한다(사진을 올리기 전에 물어보기 위함).
+    async duplicates(request: Request) {
+      const unauthorized = authenticate(request);
+      if (unauthorized) return unauthorized;
+      const url = new URL(request.url);
+      const address = (url.searchParams.get("address") ?? "").trim();
+      const floorValue = (url.searchParams.get("floor") ?? "").trim();
+      if (!address || address.length > 300 || floorValue.length > 30) {
+        return errorResponse(400, "VALIDATION_ERROR", "주소와 층을 확인해 주세요.");
+      }
+      try {
+        const duplicates = await dependencies.repository.findDuplicates(
+          address,
+          floorValue || null,
+        );
+        return successResponse({ duplicates, count: duplicates.length });
+      } catch (error) {
+        return handleUnexpected(error);
+      }
+    },
+
     async create(request: Request) {
       const unauthorized = authenticate(request);
       if (unauthorized) return unauthorized;
@@ -220,6 +241,29 @@ export function createPropertyApiHandlers(dependencies: PropertyApiDependencies)
             "PROPERTY_NUMBER_CONFLICT",
             "이미 사용 중인 매물번호입니다.",
           );
+        }
+
+        // 같은 주소·층 매물이 이미 있으면 등록하지 않고 알린다.
+        // 호출한 쪽이 사용자에게 물어본 뒤 X-Allow-Duplicate: true 로 다시 보내면 등록한다.
+        const duplicateAddress = (
+          parsed.data.private_address ?? parsed.data.public_address ?? ""
+        ).trim();
+        if (
+          duplicateAddress &&
+          request.headers.get("x-allow-duplicate") !== "true"
+        ) {
+          const duplicates = await dependencies.repository.findDuplicates(
+            duplicateAddress,
+            parsed.data.floor ?? null,
+          );
+          if (duplicates.length > 0) {
+            return errorResponse(
+              409,
+              "DUPLICATE_PROPERTY",
+              "같은 주소·층의 매물이 이미 등록되어 있습니다.",
+              duplicates,
+            );
+          }
         }
 
         const property = await dependencies.repository.create(parsed.data);
