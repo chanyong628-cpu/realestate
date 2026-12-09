@@ -55,3 +55,20 @@ img {
   -webkit-touch-callout: none;
   user-select: none;
 }
+
+/* 수동등록 매물설명: 편집기와 공개 화면이 같은 모양으로 보이게 한다. */
+.manual-description { overflow-wrap: anywhere; }
+.manual-description > * + * { margin-top: 0.75rem; }
+.manual-description h1 { font-size: 1.75rem; font-weight: 900; line-height: 1.4; }
+.manual-description h2 { font-size: 1.5rem; font-weight: 900; line-height: 1.4; }
+.manual-description h3 { font-size: 1.25rem; font-weight: 800; line-height: 1.45; }
+.manual-description ul { list-style: disc; padding-left: 1.5rem; }
+.manual-description ol { list-style: decimal; padding-left: 1.5rem; }
+.manual-description blockquote { border-left: 4px solid #cbd5e1; padding-left: 1rem; color: #475569; }
+.manual-description hr { border: 0; border-top: 1px solid #cbd5e1; margin: 1.25rem 0; }
+.manual-description a { color: #1d5cff; text-decoration: underline; }
+.manual-description img { max-width: 100%; height: auto; border-radius: 0.5rem; margin-left: auto; margin-right: auto; }
+.manual-description table { width: 100%; border-collapse: collapse; font-size: 0.95em; display: block; overflow-x: auto; }
+.manual-description th,
+.manual-description td { border: 1px solid #a8a29e; padding: 0.5rem 0.75rem; text-align: left; vertical-align: top; min-width: 3rem; }
+.manual-description th { background: #f5f5f4; font-weight: 800; }

@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { Building, List, Map as MapIcon, Search } from "lucide-react";
+import type { ReactNode } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PropertyClusterMap } from "@/components/map/property-cluster-map";
 import { PropertyViewTracker } from "@/components/analytics/property-view-tracker";
@@ -221,10 +222,13 @@ export function PropertyBrowser({
   properties,
   title = "최신매물",
   headingLevel = "h1",
+  mapOnlyContent,
 }: {
   properties: Property[];
   title?: string;
   headingLevel?: "h1" | "h2";
+  // 지도로 볼 때만 보이는 영역(동별 바로가기). 링크는 HTML에 남겨 검색엔진이 읽을 수 있다.
+  mapOnlyContent?: ReactNode;
 }) {
   const isAdmin = useIsAdmin();
   const [propertyNumber, setPropertyNumber] = useState("");
@@ -529,6 +533,10 @@ export function PropertyBrowser({
           </button>
         </div>
       </div>
+
+      {mapOnlyContent && (
+        <div hidden={viewMode !== "map"}>{mapOnlyContent}</div>
+      )}
 
       <div className={viewMode === "map" ? "flex flex-col" : undefined}>
         <form

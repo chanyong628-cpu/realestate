@@ -52,6 +52,8 @@ const publicColumns = [
 ].join(",");
 
 const privatePublicColumns = `${publicColumns},private_address`;
+// 상세 페이지 전용: 수동등록 매물설명(HTML)은 목록에는 싣지 않는다.
+const detailColumns = `${privatePublicColumns},registration_mode,description_html`;
 
 function sanitizePublishedProperties(data: unknown[] | null) {
   return (data ?? []).map((row) => {
@@ -117,7 +119,7 @@ export async function getPublishedProperty(propertyNumber: string) {
   const client = createAdminClient();
   const { data, error } = await client
     .from("properties")
-    .select(privatePublicColumns)
+    .select(detailColumns)
     .eq("property_number", propertyNumber)
     .eq("is_published", true)
     .maybeSingle();
@@ -134,7 +136,7 @@ export async function getAdminProperty(propertyNumber: string) {
   const client = createAdminClient();
   const { data, error } = await client
     .from("properties")
-    .select(privatePublicColumns)
+    .select(detailColumns)
     .eq("property_number", propertyNumber)
     .maybeSingle();
 

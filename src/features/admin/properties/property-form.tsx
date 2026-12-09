@@ -8,8 +8,8 @@ import {
   createPropertyAction,
   updatePropertyAction,
 } from "./actions";
-import { DocumentUploader } from "./document-uploader";
 import { ImageUrlManager } from "./image-url-manager";
+import { ManualDescriptionEditor } from "./manual-description-editor";
 import { RichContentEditor } from "./rich-content-editor";
 import {
   SmartPropertyImporter,
@@ -21,6 +21,7 @@ interface PropertyFormProps {
   property?: Property;
   defaultPublished?: boolean;
   returnTo?: string;
+  mode?: "auto" | "manual";
 }
 
 const categories = [
@@ -68,7 +69,10 @@ export function PropertyForm({
   property,
   defaultPublished = true,
   returnTo,
+  mode,
 }: PropertyFormProps) {
+  const registrationMode = property?.registration_mode ?? mode ?? "auto";
+  const isManual = registrationMode === "manual";
   const [category, setCategory] = useState(property?.category ?? "office");
   const [listingTags, setListingTags] = useState<PropertyListingTag[]>(() => {
     const stored = property?.listing_tags ?? [];
@@ -122,7 +126,18 @@ export function PropertyForm({
   return (
     <form ref={formRef} action={formAction} className="mt-8 space-y-8">
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
-      <SmartPropertyImporter onImport={applyImportedDraft} />
+      <input type="hidden" name="registration_mode" value={registrationMode} />
+      {property?.document_url && (
+        <>
+          <input type="hidden" name="document_url" value={property.document_url} />
+          <input
+            type="hidden"
+            name="document_name"
+            value={property.document_name ?? ""}
+          />
+        </>
+      )}
+      {!isManual && <SmartPropertyImporter onImport={applyImportedDraft} />}
       <section className="rounded-2xl bg-white p-6 shadow-sm">
         <h2 className="text-lg font-black">기본 정보</h2>
         <div className="mt-5 grid gap-5 sm:grid-cols-2">
@@ -417,29 +432,24 @@ export function PropertyForm({
             <span className="mb-2 block text-sm font-bold">
               {category === "etc" ? "부동산 정보 본문" : "상세 설명"}
             </span>
-            <RichContentEditor
-              key={descriptionVersion}
-              initialValue={
-                importedDescription ?? property?.description ?? ""
-              }
-              articleMode={category === "etc"}
-            />
+            {isManual ? (
+              <ManualDescriptionEditor
+                initialHtml={property?.description_html ?? ""}
+              />
+            ) : (
+              <RichContentEditor
+                key={descriptionVersion}
+                initialValue={
+                  importedDescription ?? property?.description ?? ""
+                }
+                articleMode={category === "etc"}
+              />
+            )}
           </div>
           <div>
             <span className="mb-2 block text-sm font-bold">매물 사진</span>
             <ImageUrlManager initialUrls={property?.image_urls ?? []} />
           </div>
-          {category !== "etc" && (
-            <div>
-              <span className="mb-2 block text-sm font-bold">
-                상세 안내 문서 (PDF / PPT)
-              </span>
-              <DocumentUploader
-                initialUrl={property?.document_url ?? null}
-                initialName={property?.document_name ?? null}
-              />
-            </div>
-          )}
           <label className="block">
             <span className="mb-2 block text-sm font-bold">
               비공개 메모

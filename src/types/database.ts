@@ -51,6 +51,8 @@ export interface Property {
   document_url: string | null;
   document_name: string | null;
   description: string | null;
+  registration_mode?: "auto" | "manual";
+  description_html?: string | null;
   private_memo: string | null;
   view_count: number;
   created_at: string;
