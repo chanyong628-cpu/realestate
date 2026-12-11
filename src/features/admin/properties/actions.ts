@@ -6,7 +6,12 @@ import { z } from "zod";
 import { getAdminSession } from "@/lib/auth/session";
 import { PROPERTY_DOCUMENT_BUCKET } from "@/lib/properties/document";
 import { archivePropertyById, updatePropertyDatabaseFields } from "@/lib/properties/archive";
+import {
+  bulkDuplicateKey,
+  partitionBulkDuplicates,
+} from "@/lib/properties/bulk-duplicates";
 import { buildBulkPropertyValues } from "@/lib/properties/bulk-values";
+import { supabasePropertyRepository } from "@/lib/cy-property-api/repository";
 import { revalidatePublicPropertyPages } from "@/lib/properties/revalidate";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { parseBulkPropertyRows } from "@/lib/properties/smart-import";
@@ -20,9 +25,19 @@ export interface PropertyActionState {
   error?: string;
 }
 
+export interface BulkSkippedRow {
+  rowNumber: number;
+  folderName: string;
+  title: string;
+  /** 사람이 읽는 중복 사유 */
+  reason: string;
+}
+
 export interface BulkPropertyActionState {
   error?: string;
   createdCount?: number;
+  /** 중복 의심으로 등록하지 않은 줄 */
+  skipped?: BulkSkippedRow[];
 }
 
 export interface BulkPropertyManageResult {
@@ -166,9 +181,47 @@ export async function bulkCreatePropertiesAction(
     parsedValues.push(parsed.data);
   }
 
+  // 중복 의심(같은 주소·층·보증금·월세)은 등록하지 않고 따로 모은다.
+  let keepIndexes: number[];
+  let skipped: BulkSkippedRow[];
+  try {
+    const result = await partitionBulkDuplicates(
+      parsedValues.map((value) => bulkDuplicateKey(value)),
+      async (key) =>
+        (
+          await supabasePropertyRepository.findDuplicates(
+            key.address,
+            key.floor,
+            key.deposit,
+            key.monthlyRent,
+          )
+        ).map((candidate) => candidate.property_number),
+    );
+    keepIndexes = result.keep;
+    skipped = result.skipped.map((item) => ({
+      rowNumber: rows[item.index].rowNumber,
+      folderName: rows[item.index].folderName,
+      title: parsedValues[item.index].title,
+      reason:
+        item.reason === "file"
+          ? `같은 파일의 ${rows[item.firstIndex].rowNumber}번째 줄과 같은 매물입니다.`
+          : `이미 등록된 ${item.propertyNumbers.join(", ")}와 같은 매물입니다.`,
+    }));
+  } catch (duplicateError) {
+    console.error("Bulk duplicate check failed:", duplicateError);
+    return {
+      error:
+        "중복 확인 중 문제가 발생해 등록하지 않았습니다. 잠시 후 다시 시도해 주세요.",
+    };
+  }
+
+  if (!keepIndexes.length) {
+    return { createdCount: 0, skipped };
+  }
+
   const { error } = await createAdminClient()
     .from("properties")
-    .insert(parsedValues);
+    .insert(keepIndexes.map((index) => parsedValues[index]));
 
   if (error) {
     console.error("Bulk property creation failed:", error.message);
@@ -177,7 +230,7 @@ export async function bulkCreatePropertiesAction(
 
   revalidatePropertyPages();
   revalidatePath("/admin/properties");
-  return { createdCount: values.length };
+  return { createdCount: keepIndexes.length, skipped };
 }
 
 export async function updatePropertyAction(

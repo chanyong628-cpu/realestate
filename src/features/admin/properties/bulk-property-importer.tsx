@@ -335,11 +335,50 @@ export function BulkPropertyImporter() {
           </p>
         )}
 
-        {state.createdCount && (
+        {state.createdCount !== undefined && (
           <p className="rounded-xl bg-forest-50 px-4 py-3 font-bold text-forest-700">
-            {state.createdCount}개 매물이 등록되었습니다. 매물 관리에서
-            사진을 추가해 주세요.
+            {state.createdCount > 0
+              ? `${state.createdCount}개 매물이 등록되었습니다. 매물 관리에서 사진을 추가해 주세요.`
+              : "새로 등록된 매물이 없습니다."}
           </p>
+        )}
+
+        {!!state.skipped?.length && (
+          <section
+            role="status"
+            className="rounded-2xl border border-amber-300 bg-amber-50 p-5"
+          >
+            <h2 className="text-base font-black text-amber-800">
+              중복 의심 {state.skipped.length}개는 등록하지 않았습니다
+            </h2>
+            <p className="mt-1 text-sm text-amber-800">
+              주소·층·보증금·월세가 모두 같은 매물입니다. 같은 조건으로 일부러
+              다시 올리려면 매물 등록 화면에서 직접 등록해 주세요.
+            </p>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-amber-200 text-xs text-amber-800">
+                    <th className="px-3 py-2">줄</th>
+                    <th className="px-3 py-2">사진폴더명</th>
+                    <th className="px-3 py-2">사유</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.skipped.map((row) => (
+                    <tr
+                      key={`${row.rowNumber}-${row.folderName}`}
+                      className="border-b border-amber-100"
+                    >
+                      <td className="px-3 py-2 font-bold">{row.rowNumber}</td>
+                      <td className="px-3 py-2">{row.folderName}</td>
+                      <td className="px-3 py-2">{row.reason}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
       </form>
     </div>
