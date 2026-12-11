@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getAdminSession } from "@/lib/auth/session";
@@ -11,6 +12,8 @@ import {
   partitionBulkDuplicates,
 } from "@/lib/properties/bulk-duplicates";
 import { buildBulkPropertyValues } from "@/lib/properties/bulk-values";
+import { DriveImageApiError } from "@/lib/cy-property-api/drive-image-handler";
+import { importGoogleDrivePropertyImages } from "@/lib/cy-property-api/drive-image-import";
 import { supabasePropertyRepository } from "@/lib/cy-property-api/repository";
 import { revalidatePublicPropertyPages } from "@/lib/properties/revalidate";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -33,11 +36,26 @@ export interface BulkSkippedRow {
   reason: string;
 }
 
+export interface BulkCreatedRow {
+  id: string;
+  propertyNumber: string;
+  folderName: string;
+  title: string;
+}
+
 export interface BulkPropertyActionState {
   error?: string;
   createdCount?: number;
+  /** 이번에 비공개로 등록된 매물(사진은 이어서 한 건씩 가져온다) */
+  created?: BulkCreatedRow[];
   /** 중복 의심으로 등록하지 않은 줄 */
   skipped?: BulkSkippedRow[];
+}
+
+export interface BulkPhotoResult {
+  ok: boolean;
+  count?: number;
+  error?: string;
 }
 
 export interface BulkPropertyManageResult {
@@ -219,9 +237,10 @@ export async function bulkCreatePropertiesAction(
     return { createdCount: 0, skipped };
   }
 
-  const { error } = await createAdminClient()
+  const { data: inserted, error } = await createAdminClient()
     .from("properties")
-    .insert(keepIndexes.map((index) => parsedValues[index]));
+    .insert(keepIndexes.map((index) => parsedValues[index]))
+    .select("id,property_number");
 
   if (error) {
     console.error("Bulk property creation failed:", error.message);
@@ -230,7 +249,82 @@ export async function bulkCreatePropertiesAction(
 
   revalidatePropertyPages();
   revalidatePath("/admin/properties");
-  return { createdCount: keepIndexes.length, skipped };
+
+  // 입력한 순서대로 돌려받은 id로 사진 가져오기 대상을 만든다.
+  const created: BulkCreatedRow[] =
+    inserted && inserted.length === keepIndexes.length
+      ? keepIndexes.map((rowIndex, position) => ({
+          id: inserted[position].id,
+          propertyNumber: inserted[position].property_number,
+          folderName: rows[rowIndex].folderName,
+          title: parsedValues[rowIndex].title ?? "",
+        }))
+      : [];
+  return { createdCount: keepIndexes.length, created, skipped };
+}
+
+/**
+ * 엑셀로 등록한 매물 한 건의 사진을 Google Drive 같은 이름 폴더에서 가져와 저장한다.
+ * 광고프로그램의 [C.Y홈페이지 전송]과 같은 가져오기 기능을 쓴다(WebP 변환, 최대 40장).
+ * 시간이 오래 걸릴 수 있어 화면에서 매물마다 한 번씩 순서대로 부른다.
+ */
+export async function attachBulkPropertyPhotosAction(
+  propertyId: string,
+  folderName: string,
+): Promise<BulkPhotoResult> {
+  await requireAdmin();
+  const parsed = z
+    .object({
+      propertyId: z.string().uuid(),
+      folderName: z.string().trim().min(1).max(200),
+    })
+    .strict()
+    .safeParse({ propertyId, folderName });
+  if (!parsed.success) {
+    return { ok: false, error: "매물 또는 사진폴더명을 확인해 주세요." };
+  }
+
+  const client = createAdminClient();
+  const { data: property, error: readError } = await client
+    .from("properties")
+    .select("id,image_urls")
+    .eq("id", parsed.data.propertyId)
+    .maybeSingle();
+  if (readError || !property) {
+    return { ok: false, error: "매물을 찾지 못했습니다." };
+  }
+
+  // 이미 사진이 있으면 덮어쓰지 않는다(같은 매물을 다시 시도해도 안전).
+  const existing = Array.isArray(property.image_urls) ? property.image_urls : [];
+  if (existing.length) return { ok: true, count: existing.length };
+
+  try {
+    const oidcToken =
+      (await headers()).get("x-vercel-oidc-token") ??
+      process.env.VERCEL_OIDC_TOKEN ??
+      undefined;
+    const result = await importGoogleDrivePropertyImages(
+      parsed.data.folderName,
+      oidcToken,
+    );
+    const { error: updateError } = await client
+      .from("properties")
+      .update({ image_urls: result.imageUrls })
+      .eq("id", parsed.data.propertyId);
+    if (updateError) {
+      console.error("Bulk photo save failed:", updateError.message);
+      return { ok: false, error: "사진은 가져왔지만 매물에 저장하지 못했습니다." };
+    }
+    revalidatePath("/admin/properties");
+    revalidatePath("/admin/property-db");
+    return { ok: true, count: result.count };
+  } catch (error) {
+    if (error instanceof DriveImageApiError) {
+      return { ok: false, error: error.message };
+    }
+    console.error("Bulk photo import failed:", error);
+    return { ok: false, error: "사진을 가져오지 못했습니다. 잠시 후 다시 시도해 주세요." };
+  }
 }
 
 export async function updatePropertyAction(

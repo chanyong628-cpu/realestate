@@ -1,8 +1,13 @@
 "use client";
 
 import { FileSpreadsheet, Upload } from "lucide-react";
-import { useActionState, useMemo, useRef, useState } from "react";
-import { bulkCreatePropertiesAction } from "./actions";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import {
+  attachBulkPropertyPhotosAction,
+  bulkCreatePropertiesAction,
+  type BulkCreatedRow,
+  type BulkPhotoResult,
+} from "./actions";
 import {
   parseBulkPropertyRows,
   parsePropertyInputs,
@@ -57,6 +62,8 @@ function valuesToImportText(
   ].join("\n");
 }
 
+type PhotoStatus = BulkPhotoResult | "working" | "waiting";
+
 export function BulkPropertyImporter() {
   const [text, setText] = useState("");
   const [fileName, setFileName] = useState("");
@@ -71,6 +78,39 @@ export function BulkPropertyImporter() {
     bulkCreatePropertiesAction,
     {},
   );
+
+  const [photoStatus, setPhotoStatus] = useState<Record<string, PhotoStatus>>(
+    {},
+  );
+  const [photosRunning, setPhotosRunning] = useState(false);
+  const processedResult = useRef<unknown>(null);
+
+  async function importPhotos(rows: BulkCreatedRow[]) {
+    setPhotosRunning(true);
+    // 매물마다 순서대로 한 건씩 가져온다(서버 제한 시간과 사진 용량 때문에 동시에 하지 않는다).
+    for (const row of rows) {
+      setPhotoStatus((prev) => ({ ...prev, [row.id]: "working" }));
+      let result: BulkPhotoResult;
+      try {
+        result = await attachBulkPropertyPhotosAction(row.id, row.folderName);
+      } catch (error) {
+        console.error(error);
+        result = { ok: false, error: "사진을 가져오는 중 연결이 끊겼습니다." };
+      }
+      setPhotoStatus((prev) => ({ ...prev, [row.id]: result }));
+    }
+    setPhotosRunning(false);
+  }
+
+  useEffect(() => {
+    if (!state.created?.length || processedResult.current === state) return;
+    processedResult.current = state;
+    const rows = state.created;
+    setPhotoStatus(
+      Object.fromEntries(rows.map((row) => [row.id, "waiting" as const])),
+    );
+    void importPhotos(rows);
+  }, [state]);
 
   const preview = useMemo(() => {
     return parseBulkPropertyRows(text).map((row) => ({
@@ -183,8 +223,10 @@ export function BulkPropertyImporter() {
         </div>
         <p className="mt-2 text-sm leading-6 text-stone-600">
           엑셀 파일을 업로드하면 <b>C.Y홈페이지</b> 시트의 3~7행에서 최대
-          30개 매물을 읽습니다. 등록 시 사진은 비워두고, 입주가능일은
-          자동으로 <b>즉시입주</b>로 저장됩니다.
+          30개 매물을 읽습니다. 등록은 <b>비노출(비공개)</b>로 되고,
+          사진은 Google Drive에서 <b>사진폴더명</b>과 같은 이름의 폴더를 찾아
+          자동으로 올라갑니다. 입주가능일은 자동으로 <b>즉시입주</b>로
+          저장됩니다. 사진 확인 후 매물 관리에서 공개로 바꿔 주세요.
         </p>
         {fileName && (
           <p className="mt-3 rounded-xl bg-white px-4 py-3 text-sm font-bold text-brand-accent">
@@ -277,14 +319,18 @@ export function BulkPropertyImporter() {
               <div>
                 <h2 className="text-lg font-black">등록 미리보기</h2>
                 <p className="mt-1 text-sm text-stone-500">
-                  총 {preview.length}개 매물이 등록됩니다.
+                  총 {preview.length}개 매물이 비노출로 등록됩니다.
                 </p>
               </div>
               <button
-                disabled={pending}
+                disabled={pending || photosRunning}
                 className="h-12 rounded-xl bg-forest-700 px-6 font-black text-white hover:bg-forest-900 disabled:opacity-50"
               >
-                {pending ? "등록 중..." : `${preview.length}개 일괄 등록`}
+                {pending
+                  ? "등록 중..."
+                  : photosRunning
+                    ? "사진 가져오는 중..."
+                    : `${preview.length}개 일괄 등록`}
               </button>
             </div>
             <div className="mt-5 overflow-x-auto">
@@ -338,9 +384,59 @@ export function BulkPropertyImporter() {
         {state.createdCount !== undefined && (
           <p className="rounded-xl bg-forest-50 px-4 py-3 font-bold text-forest-700">
             {state.createdCount > 0
-              ? `${state.createdCount}개 매물이 등록되었습니다. 매물 관리에서 사진을 추가해 주세요.`
+              ? `${state.createdCount}개 매물이 비노출로 등록되었습니다. 아래에서 사진 가져오기 결과를 확인한 뒤, 매물 관리에서 공개로 바꿔 주세요.`
               : "새로 등록된 매물이 없습니다."}
           </p>
+        )}
+
+        {!!state.created?.length && (
+          <section className="rounded-2xl border border-stone-200 bg-white p-5">
+            <h2 className="text-base font-black">
+              사진 가져오기{photosRunning ? " (진행 중, 창을 닫지 마세요)" : ""}
+            </h2>
+            <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-stone-200 text-xs text-stone-500">
+                    <th className="px-3 py-2">매물번호</th>
+                    <th className="px-3 py-2">사진폴더명</th>
+                    <th className="px-3 py-2">결과</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {state.created.map((row) => {
+                    const status = photoStatus[row.id] ?? "waiting";
+                    return (
+                      <tr key={row.id} className="border-b border-stone-100">
+                        <td className="px-3 py-2 font-bold">
+                          {row.propertyNumber}
+                        </td>
+                        <td className="px-3 py-2">{row.folderName}</td>
+                        <td className="px-3 py-2">
+                          {status === "waiting" && (
+                            <span className="text-stone-400">대기 중</span>
+                          )}
+                          {status === "working" && (
+                            <span className="text-brand-accent">가져오는 중...</span>
+                          )}
+                          {typeof status === "object" && status.ok && (
+                            <span className="font-bold text-forest-700">
+                              사진 {status.count}장 완료
+                            </span>
+                          )}
+                          {typeof status === "object" && !status.ok && (
+                            <span className="font-bold text-red-700">
+                              실패: {status.error} (매물 관리에서 직접 추가해 주세요)
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
         )}
 
         {!!state.skipped?.length && (

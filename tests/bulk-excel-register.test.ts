@@ -32,6 +32,14 @@ describe("EXCEL 일괄등록 값 검증", () => {
     assert.equal(parsed.document_name, null);
   });
 
+  test("엑셀 등록은 비노출(비공개)로 올라가고 사진은 비어 있다", () => {
+    const values = buildBulkPropertyValues(folderName, advertisement);
+    assert.equal(values.is_published, false);
+    assert.deepEqual(values.image_urls, []);
+    const parsed = propertyFormSchema.parse(values);
+    assert.equal(parsed.is_published, false);
+  });
+
   test("붙여넣은 여러 줄이 전부 검증을 통과한다", () => {
     const text = [
       "사진폴더명\t광고문",

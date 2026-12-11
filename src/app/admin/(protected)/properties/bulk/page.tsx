@@ -2,6 +2,8 @@ import Link from "next/link";
 import { BulkPropertyImporter } from "@/features/admin/properties/bulk-property-importer";
 
 export const metadata = { title: "EXCEL 매물 등록" };
+// 등록 후 매물마다 Google Drive 사진을 가져오는 서버 액션의 제한 시간(초).
+export const maxDuration = 300;
 
 export default function BulkPropertyImportPage() {
   return (

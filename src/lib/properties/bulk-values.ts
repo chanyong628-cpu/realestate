@@ -42,7 +42,9 @@ export function buildBulkPropertyValues(
     restroom_type: draft.restroom_type,
     move_in_date: "즉시입주",
     is_recommended: false,
-    is_published: true,
+    // 엑셀 등록은 우선 비공개(비노출)로 올리고, 사진을 가져온 뒤 매물 관리에서 공개로 바꾼다.
+    is_published: false,
+    // 사진은 등록 직후 Google Drive 같은 이름 폴더에서 따로 가져온다(attachBulkPropertyPhotosAction).
     image_urls: [] as string[],
     // 엑셀 등록에는 문서(PDF/PPT)가 없다. 스키마가 undefined 를 거부하므로 null 로 명시한다.
     document_url: null,
