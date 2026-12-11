@@ -6,12 +6,10 @@ import { z } from "zod";
 import { getAdminSession } from "@/lib/auth/session";
 import { PROPERTY_DOCUMENT_BUCKET } from "@/lib/properties/document";
 import { archivePropertyById, updatePropertyDatabaseFields } from "@/lib/properties/archive";
+import { buildBulkPropertyValues } from "@/lib/properties/bulk-values";
 import { revalidatePublicPropertyPages } from "@/lib/properties/revalidate";
 import { createAdminClient } from "@/lib/supabase/admin";
-import {
-  parseBulkPropertyRows,
-  parsePropertyInputs,
-} from "@/lib/properties/smart-import";
+import { parseBulkPropertyRows } from "@/lib/properties/smart-import";
 import type { Database } from "@/types/database";
 import {
   propertyFormDataToValues,
@@ -151,43 +149,9 @@ export async function bulkCreatePropertiesAction(
     };
   }
 
-  const values = rows.map((row) => {
-    const draft = parsePropertyInputs(row.folderName, row.advertisement);
-    return {
-      title: draft.title || row.folderName.slice(0, 120) || "신규 매물",
-      category: draft.category,
-      listing_tags: [draft.category],
-      deposit: draft.deposit,
-      monthly_rent: draft.monthly_rent,
-      maintenance_fee: draft.maintenance_fee,
-      public_address: draft.private_address || draft.public_address,
-      private_address: draft.private_address,
-      latitude: null,
-      longitude: null,
-      exclusive_area: draft.exclusive_area,
-      supply_area: draft.supply_area,
-      floor: draft.floor,
-      total_floor: draft.total_floor,
-      parking_available: draft.parking_available,
-      elevator_available: draft.elevator_available,
-      total_parking_count: draft.total_parking_count,
-      available_parking_count: draft.available_parking_count,
-      building_use: draft.building_use,
-      approval_date: draft.approval_date,
-      building_direction: draft.building_direction,
-      room_count: draft.room_count,
-      restroom_count: draft.restroom_count,
-      air_conditioner_type: draft.air_conditioner_type,
-      is_violating_building: draft.is_violating_building,
-      restroom_type: draft.restroom_type,
-      move_in_date: "즉시입주",
-      is_recommended: false,
-      is_published: true,
-      image_urls: [],
-      description: draft.description,
-      private_memo: draft.private_memo,
-    };
-  });
+  const values = rows.map((row) =>
+    buildBulkPropertyValues(row.folderName, row.advertisement),
+  );
 
   const parsedValues: PropertyInsert[] = [];
   for (let index = 0; index < values.length; index += 1) {
