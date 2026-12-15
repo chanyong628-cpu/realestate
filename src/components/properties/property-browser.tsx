@@ -310,7 +310,7 @@ export function PropertyBrowser({
       const rentMatch =
         search.rent === "all" ||
         (search.rent === "under100" && rent < 100) ||
-        (search.rent === "101to200" && rent >= 101 && rent <= 200) ||
+        (search.rent === "101to200" && rent >= 100 && rent <= 200) ||
         (search.rent === "201to300" && rent >= 201 && rent <= 300) ||
         (search.rent === "301to500" && rent >= 301 && rent <= 500) ||
         (search.rent === "over500" && rent > 500);
@@ -578,7 +578,7 @@ export function PropertyBrowser({
         >
           <option value="all">월세 전체</option>
           <option value="under100">100만원 미만</option>
-          <option value="101to200">101~200만원</option>
+          <option value="101to200">100~200만원</option>
           <option value="201to300">201~300만원</option>
           <option value="301to500">301~500만원</option>
           <option value="over500">500만원 초과</option>
