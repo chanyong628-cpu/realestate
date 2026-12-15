@@ -8,6 +8,7 @@ import { PropertyClusterMap } from "@/components/map/property-cluster-map";
 import { PropertyViewTracker } from "@/components/analytics/property-view-tracker";
 import { trackConversion } from "@/components/analytics/google-analytics";
 import { formatPyeong, formatWon } from "@/lib/properties/format";
+import { isBasementFloor, isWholeRent } from "@/lib/properties/floor-filter";
 import type { Property } from "@/types/database";
 import { FavoriteButton } from "./favorite-button";
 import { PropertyCard } from "./property-card";
@@ -25,6 +26,7 @@ type RentFilter =
   | "301to500"
   | "over500";
 type AreaFilter = "all" | "under20" | "under30" | "under50" | "over50";
+type FloorFilter = "all" | "basement" | "whole";
 type ViewMode = "list" | "map";
 
 const rentFilters = [
@@ -42,6 +44,7 @@ const areaFilters = [
   "under50",
   "over50",
 ] satisfies AreaFilter[];
+const floorFilters = ["all", "basement", "whole"] satisfies FloorFilter[];
 const searchStoragePrefix = "cy-property-search:";
 
 type SearchState = {
@@ -49,6 +52,7 @@ type SearchState = {
   dong: string;
   rent: RentFilter;
   area: AreaFilter;
+  floor: FloorFilter;
 };
 
 function getDong(address: string | null) {
@@ -67,12 +71,19 @@ function normalizeAreaFilter(value: string | null): AreaFilter {
     : "all";
 }
 
+function normalizeFloorFilter(value: string | null): FloorFilter {
+  return floorFilters.includes(value as FloorFilter)
+    ? (value as FloorFilter)
+    : "all";
+}
+
 function isDefaultSearch(state: SearchState) {
   return (
     !state.number.trim() &&
     !state.dong.trim() &&
     state.rent === "all" &&
-    state.area === "all"
+    state.area === "all" &&
+    state.floor === "all"
   );
 }
 
@@ -82,7 +93,8 @@ function readSearchFromUrl(searchString: string): SearchState | null {
     params.has("propertyNumber") ||
     params.has("dong") ||
     params.has("rent") ||
-    params.has("area");
+    params.has("area") ||
+    params.has("floor");
 
   if (!hasSearchParams) return null;
 
@@ -91,6 +103,7 @@ function readSearchFromUrl(searchString: string): SearchState | null {
     dong: (params.get("dong") ?? "").trim(),
     rent: normalizeRentFilter(params.get("rent")),
     area: normalizeAreaFilter(params.get("area")),
+    floor: normalizeFloorFilter(params.get("floor")),
   };
 }
 
@@ -105,6 +118,7 @@ function readSearchFromStorage(key: string): SearchState | null {
       dong: String(parsed.dong ?? "").trim(),
       rent: normalizeRentFilter(parsed.rent ?? null),
       area: normalizeAreaFilter(parsed.area ?? null),
+      floor: normalizeFloorFilter(parsed.floor ?? null),
     };
   } catch {
     return null;
@@ -123,6 +137,7 @@ function writeStateToUrl(
   if (state.dong.trim()) params.set("dong", state.dong.trim());
   if (state.rent !== "all") params.set("rent", state.rent);
   if (state.area !== "all") params.set("area", state.area);
+  if (state.floor !== "all") params.set("floor", state.floor);
 
   const query = params.toString();
   window.history.replaceState(null, "", query ? `${pathname}?${query}` : pathname);
@@ -235,6 +250,7 @@ export function PropertyBrowser({
   const [dong, setDong] = useState("");
   const [rentFilter, setRentFilter] = useState<RentFilter>("all");
   const [areaFilter, setAreaFilter] = useState<AreaFilter>("all");
+  const [floorFilter, setFloorFilter] = useState<FloorFilter>("all");
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [mapVisiblePropertyIds, setMapVisiblePropertyIds] = useState<
     string[] | null
@@ -252,6 +268,7 @@ export function PropertyBrowser({
     dong: "",
     rent: "all",
     area: "all",
+    floor: "all",
   });
 
   const neighborhoods = useMemo(
@@ -286,6 +303,7 @@ export function PropertyBrowser({
       setDong(restoredSearch.dong);
       setRentFilter(restoredSearch.rent);
       setAreaFilter(restoredSearch.area);
+      setFloorFilter(restoredSearch.floor);
       setSearch(restoredSearch);
     });
   }, []);
@@ -323,7 +341,12 @@ export function PropertyBrowser({
         (search.area === "under50" && pyeong <= 50) ||
         (search.area === "over50" && pyeong > 50);
 
-      return numberMatch && dongMatch && rentMatch && areaMatch;
+      const floorMatch =
+        search.floor === "all" ||
+        (search.floor === "basement" && isBasementFloor(property.floor)) ||
+        (search.floor === "whole" && isWholeRent(property));
+
+      return numberMatch && dongMatch && rentMatch && areaMatch && floorMatch;
     });
   }, [properties, search]);
 
@@ -361,6 +384,7 @@ export function PropertyBrowser({
       dong,
       rent: rentFilter,
       area: areaFilter,
+      floor: floorFilter,
     };
     const pathname = window.location.pathname;
     const storageKey = `${searchStoragePrefix}${pathname}`;
@@ -539,7 +563,7 @@ export function PropertyBrowser({
       <div className={viewMode === "map" ? "flex flex-col" : undefined}>
         <form
           onSubmit={submitSearch}
-          className={`grid gap-3 rounded-2xl border border-brand-line bg-brand-soft p-4 shadow-card md:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr_auto] ${
+          className={`grid gap-3 rounded-2xl border border-brand-line bg-brand-soft p-4 shadow-card md:grid-cols-2 lg:grid-cols-[1.25fr_1fr_1fr_1fr_1fr_auto] ${
             viewMode === "map"
               ? "order-2 mt-6 mb-4 lg:order-1 lg:mt-0 lg:mb-8"
               : "mb-8"
@@ -594,6 +618,16 @@ export function PropertyBrowser({
           <option value="under30">30평 이하</option>
           <option value="under50">50평 이하</option>
           <option value="over50">50평 초과</option>
+        </select>
+        <select
+          aria-label="층 선택"
+          value={floorFilter}
+          onChange={(event) => setFloorFilter(event.target.value as FloorFilter)}
+          className="h-13 rounded-xl border border-brand-line bg-brand-surface px-4 outline-none focus:border-brand-accent"
+        >
+          <option value="all">층 전체</option>
+          <option value="basement">지하</option>
+          <option value="whole">통임대</option>
         </select>
         <button
           type="submit"
