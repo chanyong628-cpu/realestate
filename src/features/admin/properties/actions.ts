@@ -26,6 +26,8 @@ import {
 
 export interface PropertyActionState {
   error?: string;
+  /** 중복 의심으로 멈췄을 때 true. 화면에 [그래도 등록] 버튼을 띄운다. */
+  duplicate?: boolean;
 }
 
 export interface BulkSkippedRow {
@@ -139,6 +141,32 @@ export async function createPropertyAction(
 
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "입력값을 확인해 주세요." };
+  }
+
+  // 같은 주소·층·보증금·월세 매물이 있으면 한 번 멈춘다(엑셀·광고프로그램 전송과 같은 기준).
+  const duplicateKey = bulkDuplicateKey(parsed.data);
+  if (duplicateKey && formData.get("allow_duplicate") !== "true") {
+    try {
+      const found = await supabasePropertyRepository.findDuplicates(
+        duplicateKey.address,
+        duplicateKey.floor,
+        duplicateKey.deposit,
+        duplicateKey.monthlyRent,
+      );
+      if (found.length) {
+        return {
+          duplicate: true,
+          error: `같은 주소·층·보증금·월세의 매물이 이미 있습니다: ${found
+            .map((item) => item.property_number)
+            .join(", ")}`,
+        };
+      }
+    } catch (duplicateError) {
+      console.error("Duplicate check failed:", duplicateError);
+      return {
+        error: "중복 확인 중 문제가 발생해 등록하지 않았습니다. 잠시 후 다시 시도해 주세요.",
+      };
+    }
   }
 
   const { error } = await createAdminClient()

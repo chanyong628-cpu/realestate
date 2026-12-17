@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import { isStoredAddressHidden } from "@/lib/properties/address";
 import { listingTagLabels, themeDefinitions } from "@/lib/properties/listing-tags";
 import type { Property, PropertyListingTag } from "@/types/database";
@@ -124,7 +124,24 @@ export function PropertyForm({
   }
 
   return (
-    <form ref={formRef} action={formAction} className="mt-8 space-y-8">
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={
+        property
+          ? undefined
+          : (event) => {
+              // 신규 등록은 중복 안내 뒤에도 입력값이 남도록 폼 자동 초기화를 막는다.
+              event.preventDefault();
+              const data = new FormData(
+                event.currentTarget,
+                (event.nativeEvent as SubmitEvent).submitter,
+              );
+              startTransition(() => formAction(data));
+            }
+      }
+      className="mt-8 space-y-8"
+    >
       {returnTo && <input type="hidden" name="return_to" value={returnTo} />}
       <input type="hidden" name="registration_mode" value={registrationMode} />
       {property?.document_url && (
@@ -504,7 +521,18 @@ export function PropertyForm({
         </p>
       )}
 
-      <div className="sticky bottom-4 flex justify-end">
+      <div className="sticky bottom-4 flex justify-end gap-3">
+        {state.duplicate && (
+          <button
+            type="submit"
+            name="allow_duplicate"
+            value="true"
+            disabled={pending}
+            className="h-13 rounded-xl border border-red-300 bg-white px-6 font-black text-red-700 shadow-lg transition hover:bg-red-50 disabled:opacity-60"
+          >
+            다른 매물이 맞음, 그래도 등록
+          </button>
+        )}
         <button
           type="submit"
           disabled={pending}
