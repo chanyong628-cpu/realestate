@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/seo";
 import { randomUUID } from "node:crypto";
 import Image from "next/image";
 import Link from "next/link";
@@ -46,11 +47,11 @@ export default async function HomePage() {
     <main className="bg-brand-base">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(businessJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(businessJsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(websiteJsonLd) }}
       />
       {isAdmin && (
         <AdminLocationAutoRepair properties={locationProperties} />

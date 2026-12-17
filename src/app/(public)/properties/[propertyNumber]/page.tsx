@@ -1,3 +1,4 @@
+import { serializeJsonLd } from "@/lib/seo";
 import { checkViewAccess } from "@/lib/analytics/access";
 import {
   AccessBlockedNotice,
@@ -305,11 +306,11 @@ export default async function PropertyDetailPage({
       <PropertyViewTracker propertyNumber={property.property_number} />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(breadcrumbJsonLd) }}
       />
       <div className="grid gap-8 pb-10 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
         <div className="min-w-0">

@@ -61,6 +61,11 @@ export function stripRichText(value: string | null | undefined) {
     .trim();
 }
 
+// JSON-LD를 script 태그에 넣을 때 "<" 문자를 이스케이프한다 (Next.js 공식 권장)
+export function serializeJsonLd(data: unknown) {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 export function truncate(value: string, maxLength: number) {
   if (value.length <= maxLength) return value;
   return `${value.slice(0, maxLength - 1).trim()}…`;
@@ -105,6 +110,14 @@ export function buildRealEstateAgentJsonLd() {
       jobTitle: "대표 공인중개사",
     },
     telephone: mainPhone,
+    logo: absoluteUrl("/images/cy-realestate-logo.png"),
+    image: absoluteUrl("/images/office-hero.png"),
+    openingHoursSpecification: {
+      "@type": "OpeningHoursSpecification",
+      dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+      opens: "09:00",
+      closes: "18:00",
+    },
     description:
       "송파구 사무실·상가 임대 매물을 전문으로 중개하는 C.Y 부동산입니다.",
     address: {
@@ -236,14 +249,23 @@ export function buildPropertySeo(property: Property) {
 }
 
 export function buildPropertyJsonLd(property: Property, publicAddress: string) {
+  const categoryLabel = categoryLabels[property.category];
+  const dong = extractSongpaDong(publicAddress);
+  const cleanDescription = [
+    `${dong ? `송파구 ${dong}` : publicAddress} ${categoryLabel} 임대 매물`,
+    formatPriceSummary(property),
+    formatPropertyAreaSummary(property),
+    property.floor ? `${property.floor}` : null,
+  ]
+    .filter(Boolean)
+    .join(". ");
+  const showExactLocation = !property.address_hidden;
   return {
     "@context": "https://schema.org",
     "@type": "RealEstateListing",
     name: property.title,
     identifier: property.property_number,
-    description:
-      stripRichText(property.description) ||
-      `${publicAddress} ${categoryLabels[property.category]} 임대 매물입니다.`,
+    description: cleanDescription,
     url: absoluteUrl(`/properties/${property.property_number}`),
     image: property.image_urls,
     datePosted: property.created_at,
@@ -251,10 +273,19 @@ export function buildPropertyJsonLd(property: Property, publicAddress: string) {
     category: categoryLabels[property.category],
     address: {
       "@type": "PostalAddress",
-      addressLocality: publicAddress,
+      streetAddress: showExactLocation ? publicAddress : undefined,
+      addressLocality: dong ? `송파구 ${dong}` : "송파구",
       addressRegion: "서울특별시",
       addressCountry: "KR",
     },
+    geo:
+      showExactLocation && property.latitude !== null && property.longitude !== null
+        ? {
+            "@type": "GeoCoordinates",
+            latitude: property.latitude,
+            longitude: property.longitude,
+          }
+        : undefined,
     seller: {
       "@id": `${siteUrl}/#realestate-agent`,
     },
