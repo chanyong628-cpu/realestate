@@ -5,6 +5,7 @@ import {
   formatPyeong,
   formatWon,
 } from "@/lib/properties/format";
+import { mainPhone, mobilePhone } from "@/lib/contact";
 import { songpaRegionNames } from "@/lib/songpa-regions";
 
 export const siteUrl =
@@ -13,8 +14,11 @@ export const siteUrl =
 export const siteName = "C.Y 부동산";
 export const companyName = "씨와이부동산중개";
 export const serviceArea = "서울특별시 송파구";
-export const mainPhone = "02-6425-8090";
-export const mobilePhone = "010-6546-5997";
+export { mainPhone, mobilePhone };
+export const streetAddressShort = "오금로53길 9";
+
+// 공유(og/twitter) 기본 설명: 업체명 · 전문분야 · 주소 · 대표번호 / 휴대폰
+export const ogDescription = `${companyName} · 송파구 사무실·상가·통임대 전문 · ${streetAddressShort} · ${mainPhone} / ${mobilePhone}`;
 
 export const songpaNeighborhoods = songpaRegionNames;
 

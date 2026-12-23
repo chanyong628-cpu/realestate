@@ -3,6 +3,7 @@
 import { Check, Copy, MessageCircle, Phone, Share2 } from "lucide-react";
 import { trackConversion } from "@/components/analytics/google-analytics";
 import { useState } from "react";
+import { smsHref, telHref } from "@/lib/contact";
 
 export function ShareLinkButton({ sharePath }: { sharePath: string }) {
   const [copied, setCopied] = useState(false);
@@ -36,7 +37,6 @@ export function ContactActions({
   sharePath?: string;
 }) {
   const [copied, setCopied] = useState(false);
-  const phone = process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "01065465997";
   const message = `안녕하세요. ${propertyNumber} 매물 보고 문의드립니다.`;
 
   async function copyLink() {
@@ -52,14 +52,14 @@ export function ContactActions({
     return (
       <>
         <a
-          href={`tel:${phone}`}
+          href={telHref}
           onClick={() => trackConversion("phone_clicked", { property_number: propertyNumber })}
           className="flex h-12 items-center justify-center gap-2 rounded-xl bg-brand-accent font-black text-white"
         >
           <Phone size={18} /> 전화
         </a>
         <a
-          href={`sms:${phone}?body=${encodeURIComponent(message)}`}
+          href={smsHref(message)}
           onClick={() => trackConversion("sms_clicked", { property_number: propertyNumber })}
           className="flex h-12 items-center justify-center gap-2 rounded-xl border border-brand-line bg-brand-surface font-black"
         >
@@ -72,14 +72,14 @@ export function ContactActions({
   return (
     <div className="flex flex-col gap-2.5">
       <a
-        href={`tel:${phone}`}
+        href={telHref}
         onClick={() => trackConversion("phone_clicked", { property_number: propertyNumber })}
         className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-brand-accent text-[15px] font-medium text-white"
       >
         <Phone size={18} /> 전화 문의
       </a>
       <a
-        href={`sms:${phone}?body=${encodeURIComponent(message)}`}
+        href={smsHref(message)}
         onClick={() => trackConversion("sms_clicked", { property_number: propertyNumber })}
         className="flex h-[50px] w-full items-center justify-center gap-2 rounded-xl border border-brand-accent bg-brand-surface text-[15px] font-medium text-brand-accent"
       >

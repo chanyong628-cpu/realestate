@@ -4,6 +4,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { Heart, Menu, MessageSquareText, Phone, X } from "lucide-react";
 import { useState } from "react";
+import { trackConversion } from "@/components/analytics/google-analytics";
+import { telHref } from "@/lib/contact";
 
 const navigation = [
   ["/?view=all", "전체보기"],
@@ -51,7 +53,8 @@ export function PublicHeader() {
             즐겨찾기
           </Link>
           <a
-            href="tel:01065465997"
+            href={telHref}
+            onClick={() => trackConversion("phone_clicked", { source: "header" })}
             className="flex h-11 items-center gap-2 rounded-lg bg-brand-accent px-5 text-sm font-bold text-white transition hover:bg-brand-accent-dark"
           >
             <Phone size={17} /> 02-6425-8090
@@ -99,7 +102,8 @@ export function PublicHeader() {
               <Heart size={17} /> 즐겨찾기
             </Link>
             <a
-              href="tel:01065465997"
+              href={telHref}
+              onClick={() => trackConversion("phone_clicked", { source: "header_mobile" })}
               className="mt-3 flex h-12 items-center justify-center gap-2 rounded-lg bg-brand-accent font-bold text-white"
             >
               <Phone size={18} /> 02-6425-8090
