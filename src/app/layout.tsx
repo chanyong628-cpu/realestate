@@ -4,7 +4,7 @@ import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ImageProtect } from "@/components/layout/image-protect";
 import { GoogleAnalytics } from "@/components/analytics/google-analytics";
 import "./globals.css";
-import { absoluteUrl, baseKeywords, siteUrl } from "@/lib/seo";
+import { absoluteUrl, baseKeywords, ogDescription, siteUrl } from "@/lib/seo";
 
 const googleVerification = process.env.GOOGLE_SITE_VERIFICATION;
 const naverVerification = process.env.NAVER_SITE_VERIFICATION;
@@ -37,8 +37,7 @@ export const metadata: Metadata = {
     locale: "ko_KR",
     siteName: "C.Y 부동산",
     title: "C.Y 부동산 | 송파구 사무실·상가 임대 전문",
-    description:
-      "송파구 사무실과 상가 임대 매물을 전문으로 중개하는 C.Y 부동산입니다.",
+    description: ogDescription,
     url: absoluteUrl("/"),
     images: [
       {
@@ -52,8 +51,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "C.Y 부동산 | 송파구 사무실·상가 임대 전문",
-    description:
-      "송파구 사무실과 상가 임대 매물을 전문으로 중개하는 C.Y 부동산입니다.",
+    description: ogDescription,
     images: ["/images/office-hero.png"],
   },
   applicationName: "C.Y 부동산",

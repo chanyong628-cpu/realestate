@@ -25,6 +25,7 @@ import { formatCurrentFloor } from "@/lib/properties/floor";
 import { KakaoMap } from "@/components/map/kakao-map";
 import { inferTotalFloorFromAdvertisement } from "@/lib/properties/smart-import";
 import { ContactActions, ShareLinkButton } from "./contact-actions";
+import { telHref } from "@/lib/contact";
 import { FavoriteButton } from "./favorite-button";
 import { PropertyGallery } from "./property-gallery";
 
@@ -634,7 +635,7 @@ export function PropertyQuickViewContent({
             상세페이지 <ExternalLink size={16} />
           </Link>
           <a
-            href={`tel:${process.env.NEXT_PUBLIC_CONTACT_PHONE ?? "01065465997"}`}
+            href={telHref}
             onClick={() =>
               trackConversion("phone_clicked", {
                 property_number: property.property_number,
