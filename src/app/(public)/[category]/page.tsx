@@ -14,6 +14,9 @@ import {
 } from "@/lib/seo";
 import type { PropertyCategory } from "@/types/database";
 
+// 공개가 끝난 매물이 목록에 남아 404 링크가 노출되지 않도록 정적 목록도 10분마다 갱신한다.
+export const revalidate = 600;
+
 export function generateStaticParams() {
   return [{ category: "office" }, { category: "store" }, { category: "etc" }];
 }
