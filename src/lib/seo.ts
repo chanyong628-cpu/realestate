@@ -17,8 +17,10 @@ export const serviceArea = "서울특별시 송파구";
 export { mainPhone, mobilePhone };
 export const streetAddressShort = "오금로53길 9";
 
-// 공유(og/twitter) 기본 설명: 업체명 · 전문분야 · 주소 · 대표번호 / 휴대폰
-export const ogDescription = `${companyName} · 송파구 사무실·상가·통임대 전문 · ${streetAddressShort} · ${mainPhone} / ${mobilePhone}`;
+// 사이트 대표 설명: 검색 결과(meta description)와 공유(og/twitter)에 같은 문구를 쓴다.
+// 방향: 전문분야·지역 키워드 → 확인 가능한 정보 → 주소·연락처
+export const siteDescription = `송파구 사무실·상가·통임대 전문 ${siteName}(${companyName}). 가락동·문정동·방이동·석촌동·삼전동 임대 매물의 보증금·월세·실평수를 확인하세요. ${streetAddressShort} · ${mainPhone} / ${mobilePhone}`;
+export const ogDescription = siteDescription;
 
 export const songpaNeighborhoods = songpaRegionNames;
 
@@ -213,14 +215,18 @@ export function buildPropertySeo(property: Property) {
   const categoryLabel = categoryLabels[property.category];
   const price = formatPriceSummary(property);
   const area = formatPropertyAreaSummary(property);
+  // 검색 키워드(지역·면적·유형)를 앞에, 가격, 매물번호 순서로 쓴다.
+  // 예) 송파구 가락동 실15평 사무실 임대 | 월세 80만 보증금 1,000만 | CY-0342
+  const location = dong ? `송파구 ${dong}` : publicAddress;
+  const areaForTitle =
+    property.exclusive_area !== null
+      ? `실${formatPyeong(property.exclusive_area)}평`
+      : null;
   const title = [
+    [location, areaForTitle, `${categoryLabel} 임대`].filter(Boolean).join(" "),
+    `월세 ${formatWon(property.monthly_rent)} 보증금 ${formatWon(property.deposit)}`,
     property.property_number,
-    dong ? `송파구 ${dong}` : publicAddress,
-    `${categoryLabel} 임대`,
-    price.replace(" / ", " "),
-  ]
-    .filter(Boolean)
-    .join(" | ");
+  ].join(" | ");
   const description = truncate(
     [
       property.title,

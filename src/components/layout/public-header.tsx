@@ -48,6 +48,7 @@ export function PublicHeader() {
           ))}
           <Link
             href="/favorites"
+            rel="nofollow"
             className="text-[15px] font-bold text-brand-dark transition hover:text-brand-accent"
           >
             즐겨찾기
@@ -96,6 +97,7 @@ export function PublicHeader() {
             ))}
             <Link
               href="/favorites"
+              rel="nofollow"
               onClick={() => setOpen(false)}
               className="flex min-h-12 items-center gap-2 border-b border-brand-soft px-2 font-bold text-brand-dark"
             >

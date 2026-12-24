@@ -117,19 +117,27 @@ export async function getPublishedPropertiesByListingTag(
 
 export async function getPublishedProperty(propertyNumber: string) {
   const client = createAdminClient();
+  // 같은 매물번호 행이 둘 이상이어도(maybeSingle은 이때 오류를 내 404로 바뀐다)
+  // 가장 최근 행 하나를 보여 준다.
   const { data, error } = await client
     .from("properties")
     .select(detailColumns)
     .eq("property_number", propertyNumber)
     .eq("is_published", true)
-    .maybeSingle();
+    .order("created_at", { ascending: false })
+    .limit(1);
 
   if (error) {
-    console.error("Published property query failed:", error.message);
-    return null;
+    // 조회 실패(일시적 DB 오류 등)를 "없는 매물"(404)로 돌려보내면 검색엔진이
+    // 정상 매물을 삭제된 페이지로 기록한다. 오류는 500으로 드러낸다.
+    console.error("Published property query failed:", {
+      propertyNumber,
+      message: error.message,
+    });
+    throw new Error("매물을 불러오지 못했습니다.");
   }
 
-  return sanitizePublishedProperties(data ? [data] : [])[0] ?? null;
+  return sanitizePublishedProperties(data)[0] ?? null;
 }
 
 export async function getAdminProperty(propertyNumber: string) {

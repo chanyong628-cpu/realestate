@@ -4,7 +4,7 @@ import Link from "next/link";
 export const metadata: Metadata = {
   title: "페이지를 찾을 수 없습니다",
   alternates: { canonical: null },
-  robots: { index: false, follow: true },
+  // robots(noindex)는 Next.js가 404 응답에 자동으로 넣는다. 직접 지정하면 meta가 2줄이 된다.
 };
 
 export default function NotFound() {
