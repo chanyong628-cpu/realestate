@@ -5,7 +5,7 @@ import { Automizer, modify } from "pptx-automizer";
 import type { ShapeModificationCallback } from "pptx-automizer";
 import sharp from "sharp";
 import type { Property } from "@/types/database";
-import { formatPyeong } from "@/lib/properties/format";
+import { formatPyeong, restroomLabels } from "@/lib/properties/format";
 
 const TEMPLATE_NAME = "cy-rental-proposal.pptx";
 
@@ -31,7 +31,7 @@ function formatParking(property: Property) {
 function formatRestroom(property: Property) {
   if (property.restroom_type === "internal_private") return "분리화장실";
   if (property.restroom_type === "external_shared") return "공용화장실";
-  return "-";
+  return property.restroom_type ? restroomLabels[property.restroom_type] : "-";
 }
 
 function formatMonthlyTotal(property: Property) {

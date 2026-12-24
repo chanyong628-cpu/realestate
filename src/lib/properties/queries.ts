@@ -6,10 +6,7 @@ import type {
   PropertyCategory,
   PropertyListingTag,
 } from "@/types/database";
-import {
-  isStoredAddressHidden,
-  resolvePublicAddress,
-} from "./address";
+import { toPublicProperty } from "./public-property";
 
 const publicColumns = [
   "id",
@@ -55,21 +52,9 @@ const privatePublicColumns = `${publicColumns},private_address`;
 // 상세 페이지 전용: 수동등록 매물설명(HTML)은 목록에는 싣지 않는다.
 const detailColumns = `${privatePublicColumns},registration_mode,description_html`;
 
+// 공개 조회는 모두 여기를 거친다. 호실 번호가 든 floor 원본은 여기서 층 표기로 바꿔 내보낸다.
 function sanitizePublishedProperties(data: unknown[] | null) {
-  return (data ?? []).map((row) => {
-    const property = row as Property;
-    const addressHidden = isStoredAddressHidden(property.public_address);
-
-    return {
-      ...property,
-      public_address: resolvePublicAddress(
-        property.public_address,
-        property.private_address,
-      ),
-      private_address: null,
-      address_hidden: addressHidden,
-    } satisfies Property;
-  });
+  return (data ?? []).map((row) => toPublicProperty(row as Property));
 }
 
 export async function getPublishedProperties(category?: PropertyCategory) {

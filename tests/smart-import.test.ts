@@ -94,3 +94,37 @@ describe("광고프로그램이 보낸 매물명·층표기", () => {
     );
   });
 });
+
+describe("폴더명 화장실 코드(T) → restroom_type", () => {
+  test("전체 표기와 약어(외공·내공·외분·내분·층분)를 모두 읽는다", () => {
+    const cases: Array<[string, string]> = [
+      ["T외공", "external_shared"],
+      ["T외부공용", "external_shared"],
+      ["T내공", "internal_shared"],
+      ["T내부공용", "internal_shared"],
+      ["T외분", "external_private"],
+      ["T외부분리", "external_private"],
+      ["T내분", "internal_private"],
+      ["T내부분리", "internal_private"],
+      ["T층분", "internal_private"],
+      ["T층별분리", "internal_private"],
+      ["T외내부공용", "internal_shared"],
+      ["T외내부분리", "internal_private"],
+    ];
+
+    for (const [code, expected] of cases) {
+      const draft = parsePropertyInputs(
+        `문정동 54-9 2층 2200-160-25 22평 ${code}`,
+        "층수 : 2층 (총 5층)",
+      );
+      assert.equal(draft.restroom_type, expected, code);
+    }
+  });
+
+  test("코드가 없으면 기존처럼 external_shared로 둔다", () => {
+    assert.equal(
+      parsePropertyInputs("문정동 54-9 2층 2200-160-25 22평", "").restroom_type,
+      "external_shared",
+    );
+  });
+});

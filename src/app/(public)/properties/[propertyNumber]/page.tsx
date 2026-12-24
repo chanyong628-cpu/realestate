@@ -39,6 +39,7 @@ import {
 import { sanitizeDescriptionHtml } from "@/lib/properties/description-html";
 import { getDocumentKind } from "@/lib/properties/document";
 import { formatCurrentFloor } from "@/lib/properties/floor";
+import { formatPublicRestroom } from "@/lib/properties/restroom";
 import {
   getAdminProperty,
   getPublishedProperty,
@@ -266,10 +267,7 @@ export default async function PropertyDetailPage({
     {
       icon: Toilet,
       label: "화장실",
-      value:
-        property.restroom_type === "internal_private"
-          ? "남녀 분리형 화장실"
-          : "단독 화장실",
+      value: formatPublicRestroom(property),
     },
     {
       icon: Car,

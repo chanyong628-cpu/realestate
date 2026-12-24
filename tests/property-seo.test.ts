@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, test } from "node:test";
-import { buildPropertySeo, siteDescription } from "../src/lib/seo";
+import { buildPropertyJsonLd, buildPropertySeo, siteDescription } from "../src/lib/seo";
 import type { Property } from "../src/types/database";
 
 const base = {
@@ -29,6 +29,43 @@ describe("매물 상세 SEO title", () => {
       title,
       "송파구 가락동 사무실 임대 | 월세 80만원 보증금 1,000만원 | CY-0342",
     );
+  });
+});
+
+describe("공개 SEO·JSON-LD에 호실 번호를 내보내지 않는다", () => {
+  for (const [floor, expected] of [
+    ["201호", "2층"],
+    ["405호", "4층"],
+    ["B101호", "지하1층"],
+    ["201·202호", "2층"],
+  ] as const) {
+    test(`floor "${floor}"는 "${expected}"로만 보인다`, () => {
+      const property = { ...base, floor } as unknown as Property;
+      const seo = buildPropertySeo(property);
+      const jsonLd = buildPropertyJsonLd(property, property.public_address ?? "");
+      const serialized = JSON.stringify(jsonLd);
+
+      assert.ok(seo.description.includes(`${expected} 매물`));
+      assert.doesNotMatch(seo.description, /\d{3,}\s*호/);
+      assert.doesNotMatch(seo.keywords.join(" "), /\d{3,}\s*호/);
+      assert.ok(jsonLd.description.includes(expected));
+      const floorValue = jsonLd.additionalProperty.find(
+        (item) => item.name === "층수",
+      )?.value;
+      assert.equal(floorValue, expected);
+      assert.doesNotMatch(serialized, /\d{3,}\s*호/);
+    });
+  }
+
+  test("층 정보가 비어 있으면 기존처럼 층수를 빼고 JSON-LD는 -로 둠", () => {
+    const property = { ...base, floor: null } as unknown as Property;
+    const seo = buildPropertySeo(property);
+    const jsonLd = buildPropertyJsonLd(property, property.public_address ?? "");
+    assert.ok(!seo.description.includes(" 매물"));
+    const floorValue = jsonLd.additionalProperty.find(
+      (item) => item.name === "층수",
+    )?.value;
+    assert.equal(floorValue, "-");
   });
 });
 

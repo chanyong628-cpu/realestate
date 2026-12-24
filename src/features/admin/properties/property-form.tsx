@@ -2,8 +2,13 @@
 
 import { startTransition, useActionState, useRef, useState } from "react";
 import { isStoredAddressHidden } from "@/lib/properties/address";
+import { restroomLabels } from "@/lib/properties/format";
 import { listingTagLabels, themeDefinitions } from "@/lib/properties/listing-tags";
-import type { Property, PropertyListingTag } from "@/types/database";
+import type {
+  Property,
+  PropertyListingTag,
+  RestroomType,
+} from "@/types/database";
 import {
   createPropertyAction,
   updatePropertyAction,
@@ -30,10 +35,12 @@ const categories = [
   ["etc", "기타 정보"],
 ];
 
-const restroomTypes = [
+const restroomTypes: Array<[RestroomType | "", string]> = [
   ["", "선택 안 함"],
-  ["internal_private", "남녀 분리형 화장실"],
-  ["external_shared", "단독 화장실"],
+  ["internal_shared", restroomLabels.internal_shared],
+  ["internal_private", restroomLabels.internal_private],
+  ["external_shared", restroomLabels.external_shared],
+  ["external_private", restroomLabels.external_private],
 ];
 
 function Field({

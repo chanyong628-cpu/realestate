@@ -6,6 +6,7 @@ import {
   formatWon,
 } from "@/lib/properties/format";
 import { mainPhone, mobilePhone } from "@/lib/contact";
+import { formatCurrentFloor } from "@/lib/properties/floor";
 import { songpaRegionNames } from "@/lib/songpa-regions";
 
 export const siteUrl =
@@ -236,7 +237,8 @@ export function buildPropertySeo(property: Property) {
         ? `관리비 ${formatMaintenanceFee(property.maintenance_fee)}`
         : null,
       area,
-      property.floor ? `${property.floor} 매물` : null,
+      // 호실 번호(201호 등)는 공개 설명에 쓰지 않는다.
+      property.floor ? `${formatCurrentFloor(property.floor)} 매물` : null,
       property.move_in_date ? `입주 ${property.move_in_date}` : "즉시입주",
     ]
       .filter(Boolean)
@@ -265,7 +267,8 @@ export function buildPropertyJsonLd(property: Property, publicAddress: string) {
     `${dong ? `송파구 ${dong}` : publicAddress} ${categoryLabel} 임대 매물`,
     formatPriceSummary(property),
     formatPropertyAreaSummary(property),
-    property.floor ? `${property.floor}` : null,
+    // 호실 번호(201호 등)는 공개 설명에 쓰지 않는다.
+    property.floor ? formatCurrentFloor(property.floor) : null,
   ]
     .filter(Boolean)
     .join(". ");
@@ -343,7 +346,11 @@ export function buildPropertyJsonLd(property: Property, publicAddress: string) {
         name: "관리비",
         value: formatMaintenanceFee(property.maintenance_fee),
       },
-      { "@type": "PropertyValue", name: "층수", value: property.floor ?? "-" },
+      {
+        "@type": "PropertyValue",
+        name: "층수",
+        value: property.floor ? formatCurrentFloor(property.floor) : "-",
+      },
       {
         "@type": "PropertyValue",
         name: "엘리베이터",
