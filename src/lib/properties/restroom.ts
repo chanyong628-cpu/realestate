@@ -10,6 +10,7 @@ import { restroomLabels } from "./format";
  * - 층별분리 / 층분 → 층별 분리
  * - 외내부공용 → 외내부 공용
  * - 외내부분리 → 외내부 분리
+ * - 남자, 여자 분리형 / 남녀분리 / 남/여 분리 → 남녀 분리 (위의 더 구체적인 표기가 없을 때)
  * 설명글에 적힌 표기를 먼저 읽고, 없으면 DB의 restroom_type(4종)을 기존 라벨로 보여 준다.
  */
 export type PublicRestroomLabel =
@@ -20,6 +21,7 @@ export type PublicRestroomLabel =
   | "층별 분리"
   | "외내부 공용"
   | "외내부 분리"
+  | "남녀 분리"
   | "내부 단독"
   | "외부 단독";
 
@@ -57,13 +59,18 @@ export const restroomTypeByLabel: Record<PublicRestroomLabel, RestroomType> = {
   "내부 공용": "internal_shared",
   "외부 분리": "external_private",
   "내부 분리": "internal_private",
-  // DB enum에 층별·외내부 값이 없어 가장 가까운 기존 값으로 둔다.
+  // DB enum에 층별·외내부·남녀 분리 값이 없어 가장 가까운 기존 값으로 둔다.
   "층별 분리": "internal_private",
   "외내부 공용": "internal_shared",
   "외내부 분리": "internal_private",
+  "남녀 분리": "internal_private",
   "내부 단독": "internal_private",
   "외부 단독": "external_private",
 };
+
+// "남자, 여자 분리형"·"남녀분리"·"남/여 분리" 같은 표현은 위의 구체적인 표기(확정 7종·약어 5종)가
+// 없을 때만 "남녀 분리"로 읽는다. 쉼표·가운뎃점·슬래시·마침표·공백을 뺀 글자에서 찾는다.
+const genderRestroomPattern = /(?:남자여자|여자남자|남녀|남여)분리(?!수거)/;
 
 function hasStandaloneAbbreviation(text: string, code: string) {
   return new RegExp(`(?:^|[^가-힣])${code}(?=$|[^가-힣])`).test(text);
@@ -82,6 +89,8 @@ export function formatRestroomFromText(
   for (const rule of restroomAbbreviationRules) {
     if (hasStandaloneAbbreviation(text, rule.code)) return rule.label;
   }
+  const compactPunctuation = text.replace(/[\s,./·]+/g, "");
+  if (genderRestroomPattern.test(compactPunctuation)) return "남녀 분리";
   return null;
 }
 
