@@ -3,6 +3,11 @@ import {
   normalizeSongpaAddress,
 } from "@/lib/properties/address";
 import { normalizeFloorRange } from "@/lib/properties/floor";
+import {
+  formatRestroomFromText,
+  restroomTypeByLabel,
+} from "@/lib/properties/restroom";
+import type { RestroomType } from "@/types/database";
 
 export interface ImportedPropertyDraft {
   title: string;
@@ -18,7 +23,7 @@ export interface ImportedPropertyDraft {
   parking_available: boolean;
   elevator_available: boolean;
   available_parking_count: number | null;
-  restroom_type: "internal_private" | "external_shared";
+  restroom_type: RestroomType;
   room_count: number | null;
   restroom_count: number | null;
   air_conditioner_type: "유" | "무" | "시스템" | "스탠드" | "벽걸이" | null;
@@ -201,16 +206,10 @@ export function parsePropertyInputs(
     numberMatch(folderName, /(\d+(?:\.\d+)?)평/) ??
     numberMatch(advertisement, /평수\s*:\s*실\s*(\d+(?:\.\d+)?)평/);
   const toiletCode = folderName.match(
-    /T(외부분리|내부분리|층별분리|외부공용|내부공용|외분|내분|층분|외공|내공)/i,
+    /T(외내부분리|외내부공용|외부분리|내부분리|층별분리|외부공용|내부공용|외분|내분|층분|외공|내공)/i,
   )?.[1];
-  const separatedToiletCodes = [
-    "외분",
-    "내분",
-    "층별분리",
-    "층분",
-    "외부분리",
-    "내부분리",
-  ];
+  // 약어(외공·내공·외분·내분·층분)와 외내부 표기까지 기준 표기로 읽어 restroom_type에 맞춘다.
+  const restroomLabel = formatRestroomFromText(toiletCode);
   const airConditionerCode = folderName.match(
     /A(시스템|스탠드|벽걸이|유|무)/i,
   )?.[1] as ImportedPropertyDraft["air_conditioner_type"];
@@ -247,10 +246,9 @@ export function parsePropertyInputs(
     available_parking_count:
       numberMatch(folderName, /P(\d+)/) ??
       numberMatch(advertisement, /가능주차\s*:\s*\d+대\s*\/\s*(\d+)대/),
-    restroom_type:
-      toiletCode && separatedToiletCodes.includes(toiletCode)
-        ? "internal_private"
-        : "external_shared",
+    restroom_type: restroomLabel
+      ? restroomTypeByLabel[restroomLabel]
+      : "external_shared",
     room_count:
       numberMatch(folderName, /R(\d+)/) ??
       numberMatch(advertisement, /룸\s*\/\s*화장실\s*:\s*(\d+)/),

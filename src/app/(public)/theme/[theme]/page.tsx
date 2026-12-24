@@ -6,6 +6,9 @@ import { getThemeDefinition, themeDefinitions } from "@/lib/properties/listing-t
 import { getPublishedPropertiesByListingTag } from "@/lib/properties/queries";
 import { absoluteUrl, buildBreadcrumbJsonLd, buildPropertyItemListJsonLd } from "@/lib/seo";
 
+// 테마 목록도 공개 매물 변동을 따라 10분마다 갱신한다.
+export const revalidate = 600;
+
 export function generateStaticParams() {
   return themeDefinitions.map((theme) => ({ theme: theme.slug }));
 }

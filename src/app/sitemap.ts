@@ -8,9 +8,11 @@ import {
 import { siteUrl } from "@/lib/seo";
 import { themeDefinitions } from "@/lib/properties/listing-tags";
 
-// 매물 등록·삭제 때는 관리자/API에서 즉시 갱신하고, 그 외 경로로 삭제된 매물은
-// 10분 안에 사이트맵에서 빠지도록 자주 다시 생성한다.
-export const revalidate = 600;
+// 사이트맵은 요청할 때마다 현재 공개 매물 기준으로 새로 만든다.
+// revalidate = 600을 두어도 Vercel CDN에 빌드 시점 응답이 고정돼
+// (2026-12-24 실측: 14시간 넘게 age 증가·x-vercel-cache HIT, last-modified가 빌드 시각)
+// 공개가 끝난 매물 CY-0342가 404인데도 사이트맵에 14시간 넘게 남아 있었다.
+export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = siteUrl;

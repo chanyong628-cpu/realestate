@@ -73,6 +73,8 @@ function latestUpdatedAt(properties: Property[]) {
 }
 
 export const dynamicParams = false;
+// 동별 목록도 공개 매물 변동을 따라 10분마다 갱신한다.
+export const revalidate = 600;
 
 export function generateStaticParams() {
   return (["office", "store"] as const).flatMap((category) =>

@@ -22,6 +22,7 @@ import {
   formatWon,
 } from "@/lib/properties/format";
 import { formatCurrentFloor } from "@/lib/properties/floor";
+import { formatPublicRestroom } from "@/lib/properties/restroom";
 import { KakaoMap } from "@/components/map/kakao-map";
 import { inferTotalFloorFromAdvertisement } from "@/lib/properties/smart-import";
 import { ContactActions, ShareLinkButton } from "./contact-actions";
@@ -164,10 +165,7 @@ export function PropertyQuickViewContent({
     {
       icon: Toilet,
       label: "화장실",
-      value:
-        property.restroom_type === "internal_private"
-          ? "남녀 분리형"
-          : "단독 화장실",
+      value: formatPublicRestroom(property),
     },
     {
       icon: Car,
