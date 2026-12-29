@@ -26,6 +26,13 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       {
+        // C.Y부동산 오시는 길 TMAP 공유 링크로 이동
+        source: "/tmap",
+        destination:
+          "https://poi.tmobiweb.com/app/share/position?contents=cGtleT0zMDAwOTY1MTM0JnBvaUlkPTMwMDA5NjUxMzQmbmF2U2VxPSZ0eXBlPTImcG9pTmFtZT0lRUMlODQlOUMlRUMlOUElQjgrJUVDJTg2JUExJUVEJThDJThDJUVBJUI1JUFDKyVFQSVCMSVCMCVFQyU5NyVBQyVFQiU4RiU5OSsxNCZjZW50ZXJYPTQ1NzcxNjgmY2VudGVyWT0xMzQ5NzQzJnRpbWU9MjAyNiVFQiU4NSU4NCswMyVFQyU5QiU5NCswMiVFQyU5RCVCQyswMSUzQTEyJnRlbD0mYWRkcj0lRUMlODQlOUMlRUMlOUElQjgrJUVDJTg2JUExJUVEJThDJThDJUVBJUI1JUFDKyVFQyU5OCVBNCVFQSVCOCU4OCVFQiVBMSU5QzUzJUVBJUI4JUI4Kzk=&tailParam=%7B%22reqType%22%3A%221100%22%2C%22reqMode%22%3A%221100%22%2C%22extra%22%3A%22112%22%7D",
+        permanent: false,
+      },
+      {
         source: "/:path*",
         has: [
           {
